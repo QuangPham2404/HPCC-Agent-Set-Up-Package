@@ -31,6 +31,8 @@ This register preserves settled architectural choices and their rationale. Detai
 | DEC-024 | PROPOSED | CLI names init/status/record/checkpoint/finalize, JSON timeline and relative links, atomic persistence | [07](07_SOFTWARE_INTERFACE.md) |
 | DEC-025 | DEFERRED | Hosting, dashboard, MCP, RAG, native hooks, strong sandbox, alternate sync | [11](11_LIMITATIONS_AND_FUTURE_WORK.md) |
 | DEC-026 | OPEN | Exact schemas, status enums, CLI syntax, dependency rules, manifest comparison, canonical policy blocks, package distribution and supported OS matrix | [09](09_DEVELOPMENT_PLAN.md) |
+| DEC-027 | AGREED | Failed or unsuccessful finalization rechecks propagate: affected checkpoint marked REVALIDATE, dependents STALE, earliest affected reported as next checkpoint; history and subtest diagnostics preserved. Rationale: a refuted invariant must not leave a misleading current PASS; researcher-directed refinement 2026-12-01 | [05](05_TRUTH_TREE.md), [04](04_VALIDATION_SPECIFICATION.md) |
+| DEC-028 | AGREED | Onboarding decoupled from workload-specific PBS organization: no fixed PBS execution directories or job-script paths in validated configuration, validation or instruction linting (optional context only); PBS-via-policy, authorized GAAS path scopes and site account/queue recording preserved; no PBS directory/script/scheduler validation. Rationale: harness provides infrastructure, agent organizes workloads; researcher-directed refinement 2026-12-01 | [03](03_ONBOARDING_WORKFLOW.md), [04](04_VALIDATION_SPECIFICATION.md) |
 
 ## Rationale for alternatives not chosen
 - Separate executing sessions introduce unnecessary context handoffs; independent review is still possible.

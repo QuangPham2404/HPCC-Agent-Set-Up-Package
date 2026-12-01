@@ -111,7 +111,6 @@ class ProjectFixtureTest(unittest.TestCase):
                 "local_root": str(self.local), "gaas_root": str(self.gaas),
                 "remote_name": "origin", "remote_url": self.allowed_url,
                 "branch_ref": "refs/heads/main", "baseline_revision": self.baseline,
-                "pbs_execution_dir": str(self.gaas), "pbs_job_script": None,
                 "pbs_account": "fixture-account", "pbs_queue": None, "gaas_paths": [],
             }},
             "4": {"configuration": {"target_revision": self.head()},
@@ -185,9 +184,8 @@ hostname() { printf '%s\n' login.fixture.invalid; }
         self.assertEqual(git_project.validate({}, self.inputs)["GIT-01"].status, "FAIL")
         cfg["local_root"] = str(self.local)
         cfg["gaas_root"] = str(self.gaas / "scripts")
-        cfg["pbs_execution_dir"] = cfg["gaas_root"]
         self.assertEqual(git_project.validate({}, self.inputs)["GIT-02"].status, "FAIL")
-        cfg["gaas_root"] = cfg["pbs_execution_dir"] = str(self.gaas)
+        cfg["gaas_root"] = str(self.gaas)
         self.git("-C", str(self.gaas), "remote", "set-url", "origin", "https://other.invalid/team/project")
         self.assertEqual(git_project.validate({}, self.inputs)["GIT-03"].status, "FAIL")
 
@@ -301,9 +299,23 @@ hostname() { printf '%s\n' login.fixture.invalid; }
 
     def test_stage_inputs_block_malformed_paths_scopes_and_ids(self):
         cfg = self.inputs["2-3"]["configuration"]
-        cfg["pbs_execution_dir"] = "/outside"
-        self.assertEqual(git_project.validate({}, self.inputs)["GIT-01"].status, "BLOCKED")
-        cfg["pbs_execution_dir"] = str(self.gaas)
+        # Workload PBS paths are no longer onboarding configuration fields.
+        for extra in ("pbs_execution_dir", "pbs_job_script"):
+            with self.subTest(extra=extra):
+                cfg[extra] = str(self.gaas)
+                self.assertEqual(git_project.validate({}, self.inputs)["GIT-01"].status, "BLOCKED")
+                del cfg[extra]
+        # Authorized GAAS path scopes and access boundaries remain enforced.
+        for scope in ({"path": str(self.gaas), "access": "read-only"},
+                      {"path": "/", "access": "read-write"},
+                      {"path": "/scratch/data", "access": "read-execute"},
+                      "scratch/data"):
+            with self.subTest(scope=scope):
+                cfg["gaas_paths"] = [scope]
+                self.assertEqual(git_project.validate({}, self.inputs)["GIT-01"].status, "BLOCKED")
+        cfg["gaas_paths"] = [{"path": "/scratch/researcher/datasets", "access": "read-only"}]
+        self.assert_pass(git_project, "2-3")
+        cfg["gaas_paths"] = []
         for path in ("../secrets", "/outside", ".git/config", "scripts\\data", "CON.txt", "scripts/*"):
             with self.subTest(path=path):
                 self.inputs["4"]["manifest"]["include"] = [path]
@@ -322,6 +334,19 @@ hostname() { printf '%s\n' login.fixture.invalid; }
         self.write_policy(config={**fixture, "pbs_account": "wrong-account"})
         self.assertEqual(instructions.validate({}, self.inputs)["INST-03"].evidence["fields"],
                          ["pbs_account"])
+        # Optional workload context: presence, absence and changes stay valid.
+        context = {**fixture, "pbs_execution_dir": "/scratch/researcher/run",
+                   "pbs_job_script": None}
+        self.write_policy(config=context)
+        self.assert_pass(instructions, "5")
+        self.write_policy(config={**context, "pbs_execution_dir": "/scratch/researcher/other"})
+        self.assert_pass(instructions, "5")
+        self.write_policy(config={**fixture, "pbs_execution_dir": "<approved-dir>"})
+        self.assertEqual(instructions.validate({}, self.inputs)["INST-02"].status, "FAIL")
+        self.write_policy(config={**fixture, "pbs_execution_dir": 7})
+        self.assertEqual(instructions.validate({}, self.inputs)["INST-02"].status, "FAIL")
+        self.write_policy(config={**fixture, "unexpected_field": "value"})
+        self.assertEqual(instructions.validate({}, self.inputs)["INST-02"].status, "FAIL")
         self.write_policy(policy=instructions.POLICY.replace("all builds", "some builds"))
         self.assertEqual(instructions.validate({}, self.inputs)["INST-04"].status, "FAIL")
         self.write_policy(discovery="")
@@ -377,7 +402,16 @@ hostname() { printf '%s\n' login.fixture.invalid; }
         self.assertEqual(stamp(failed, "6")["tests"][2]["status"], "FAIL")
         self.assertFalse(failed["configuration_complete"])
         self.assertTrue(artifact.is_file())
+        # The drifted checkpoint requires revalidation; dependents go stale.
+        self.assertEqual(stamp(failed, "4")["status"], "REVALIDATE")
+        self.assertIn("FINAL-03", stamp(failed, "4")["message"])
+        self.assertIn("SYNC-05", stamp(failed, "4")["message"])
+        self.assertEqual(stamp(failed, "5")["status"], "STALE")
+        self.assertEqual(failed["next_checkpoint"], "4")
         (self.gaas / self.file).write_bytes(original)
+        self.assertEqual(stamp(run("finalize", "fixture", code=3), "6")["status"], "BLOCKED")
+        for stage in ("4", "5"):
+            self.assertEqual(stamp(run("checkpoint", "fixture", stage), stage)["status"], "PASS")
         self.assertTrue(run("finalize", "fixture")["configuration_complete"])
         run("checkpoint", "fixture", "1")
         self.assertEqual(stamp(run("status", "fixture"), "4")["status"], "STALE")

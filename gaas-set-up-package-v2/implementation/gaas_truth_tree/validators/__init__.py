@@ -4,12 +4,37 @@ from ..model import SUITES, CheckResult, aggregate
 from . import git_project, instructions, ssh, sync
 from .common import passed
 
+UNSUCCESSFUL = ("FAIL", "ERROR", "BLOCKED")
+
 
 def _recheck(stage, outcomes, success, correction):
+    """Re-run a stage suite and report whether its checkpoint still holds.
+
+    An unsuccessful recheck carries the affected stage plus the failing
+    subtest diagnostics, so finalization can mark that checkpoint for
+    revalidation instead of leaving a misleading current PASS.
+    """
     statuses = {test: outcomes[test].status if test in outcomes else "NOT_RUN"
                 for test in SUITES[stage]}
     state = aggregate({"status": value} for value in statuses.values())
-    return CheckResult(state, success if state == "PASS" else correction, {"subtests": statuses})
+    if state == "PASS":
+        return CheckResult(state, success, {"subtests": statuses})
+    if state not in UNSUCCESSFUL:
+        # The recheck could not run; the checkpoint is unverified, not refuted.
+        return CheckResult(state, correction, {"subtests": statuses})
+    failing = [{"id": test, "status": statuses[test], "message": outcomes[test].message}
+               for test in SUITES[stage] if statuses[test] in UNSUCCESSFUL]
+    evidence = {"subtests": statuses, "revalidate_stage": stage, "failing_tests": failing}
+    listing = ", ".join(entry["id"] for entry in failing)
+    return CheckResult(state, f"{correction} Failing tests: {listing}.", evidence)
+
+
+def _combined(git_result, sync_result):
+    evidence = {"git": git_result.evidence["subtests"], "sync": sync_result.evidence["subtests"]}
+    if sync_result.status in UNSUCCESSFUL:
+        evidence["revalidate_stage"] = "4"
+        evidence["failing_tests"] = sync_result.evidence["failing_tests"]
+    return CheckResult(sync_result.status, sync_result.message, evidence)
 
 
 def finalize(project, inputs):
@@ -24,13 +49,10 @@ def finalize(project, inputs):
         out_git = _recheck("2-3", git_project.validate(project, inputs), "Git remains valid.",
                            "Git project rechecks did not pass. Resolve Stage 2–3 before finalizing.")
         if out_git.status == "PASS":
-            synchronization = _recheck("4", sync.validate(project, inputs),
-                                        "Approved Git and synchronization outcomes still pass.",
-                                        "Synchronization rechecks did not pass. Resolve Stage 4 before finalizing.")
-            outcomes["FINAL-03"] = CheckResult(
-                synchronization.status, synchronization.message,
-                {"git": out_git.evidence["subtests"], "sync": synchronization.evidence["subtests"]},
-            )
+            outcomes["FINAL-03"] = _combined(out_git, _recheck(
+                "4", sync.validate(project, inputs),
+                "Approved Git and synchronization outcomes still pass.",
+                "Synchronization rechecks did not pass. Resolve Stage 4 before finalizing."))
         else:
             outcomes["FINAL-03"] = out_git
     else:

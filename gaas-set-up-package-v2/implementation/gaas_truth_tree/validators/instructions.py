@@ -85,6 +85,13 @@ def _placeholder(value):
     return False
 
 
+# Optional workload context in the installed file. Never required, never
+# matched against checkpoint inputs: the agent fixes execution directories
+# and job-script locations during ordinary research, so these values must
+# not be able to invalidate onboarding.
+CONTEXT_FIELDS = ("pbs_execution_dir", "pbs_job_script")
+
+
 def expected_configuration(inputs):
     cfg = git_project.config(inputs)
     alias, user, hosts = ssh.config(inputs)
@@ -95,9 +102,8 @@ def expected_configuration(inputs):
         "gaas_root": str(cfg.gaas_root), "gaas_paths": cfg.gaas_paths,
         "sync_method": "shared-git", "remote_name": cfg.remote_name,
         "remote_url": cfg.remote_url, "branch_ref": cfg.branch_ref,
-        "target_revision": sync.target(inputs), "pbs_execution_dir": cfg.pbs_execution_dir,
-        "pbs_job_script": cfg.pbs_job_script, "pbs_account": cfg.pbs_account,
-        "pbs_queue": cfg.pbs_queue,
+        "target_revision": sync.target(inputs),
+        "pbs_account": cfg.pbs_account, "pbs_queue": cfg.pbs_queue,
     }
 
 
@@ -128,10 +134,14 @@ def validate(project, inputs):
                    and not (name in ("pbs_account", "pbs_queue")
                             and (values[name] is None or isinstance(values[name], str))))
                    or _placeholder(values[name])]
-        if invalid or values.keys() != expected.keys():
+        invalid += [name for name in CONTEXT_FIELDS if name in values
+                    and (not (values[name] is None or isinstance(values[name], str))
+                         or _placeholder(values[name]))]
+        extra = values.keys() - expected.keys() - set(CONTEXT_FIELDS)
+        if invalid or extra or expected.keys() - values.keys():
             failure("Populate the required gaas-config fields and remove placeholders or extra fields.",
-                    invalid_fields=invalid, extra_field_count=len(values.keys() - expected.keys()))
-        parsed.update(values)
+                    invalid_fields=invalid, extra_field_count=len(extra))
+        parsed.update({name: value for name, value in values.items() if name in expected})
         return passed("The required structured fields are populated and contain no recognized placeholders.",
                       required_fields=len(expected))
 

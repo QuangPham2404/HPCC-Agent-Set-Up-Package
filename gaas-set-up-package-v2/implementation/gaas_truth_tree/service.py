@@ -40,6 +40,37 @@ def _uniform(ids, status, message):
     return {test_id: CheckResult(status, message) for test_id in ids}
 
 
+def _revalidation(results):
+    """Derive revalidation needs from finalization recheck results.
+
+    Only bundled software attaches the revalidate marker, and only for a
+    recheck that actually failed. The returned entries are ordered by stage.
+    """
+    affected = {}
+    for test_id in SUITES["6"]:
+        result = results[test_id]
+        evidence = result.evidence
+        if (result.status not in ("FAIL", "ERROR", "BLOCKED")
+                or not isinstance(evidence, dict) or "revalidate_stage" not in evidence):
+            continue
+        stage = evidence["revalidate_stage"]
+        failing = evidence.get("failing_tests")
+        if stage in affected or stage not in prerequisites("6") or not isinstance(failing, list):
+            continue
+        ids = []
+        for entry in failing:
+            if (not isinstance(entry, dict) or set(entry) != {"id", "status", "message"}
+                    or entry["id"] not in SUITES[stage]
+                    or entry["status"] not in ("FAIL", "ERROR", "BLOCKED")
+                    or not isinstance(entry["message"], str) or not entry["message"].strip()):
+                ids = None
+                break
+            ids.append(entry["id"])
+        if ids:
+            affected[stage] = {"stage": stage, "test": test_id, "failing_tests": ids}
+    return [affected[stage] for stage in prerequisites("6") if stage in affected]
+
+
 def _inputs(stage, project, timeline):
     visible = ("0", *prerequisites(stage), stage)
     documents = {event["path"]: event for event in timeline["history"]}
@@ -131,8 +162,12 @@ def _checkpoint(project, stage, validators):
                 if result.evidence is not None}
     data = encode_json({"project_id": project.project_id, "stage": stage, "status": status,
                         "message": message, "tests": tests, "evidence": evidence})
-    event = _event(timeline, stage, "attempt", "validation_results", data, when,
-                   status=status, message=message, tests=tests)
+    details = {"status": status, "message": message, "tests": tests}
+    if stage == "6":
+        revalidation = _revalidation(results)
+        if revalidation:
+            details["revalidation"] = revalidation
+    event = _event(timeline, stage, "attempt", "validation_results", data, when, **details)
     for test in tests:
         if test["id"] in evidence:
             test["evidence_path"] = event["path"]

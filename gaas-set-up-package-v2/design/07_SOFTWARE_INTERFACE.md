@@ -21,7 +21,7 @@ Use typed arguments or structured input files/stdin for reports/configuration, v
 2. Check prerequisite status and input completeness.
 3. Run applicable tests with bounded timeouts, no interactive credential capture or destructive changes.
 4. Record result of each test, including errors/not-run; append historical attempt.
-5. Compute current stage status, update references and timeline consistently; invalidate stale dependent results as appropriate.
+5. Compute current stage status, update references and timeline consistently; invalidate stale dependent results as appropriate, and for finalization mark refuted checkpoints as requiring revalidation while preserving history and diagnostics.
 6. Return diagnostic and next actionable information, not instructions to weaken policy.
 
 If interrupted, do not leave a new PASS without its evidence. Repeated requests are safe for read-only checks and record separate attempts. Stop rather than retry indefinitely. State mutation and file-write integrity belong to [Truth Tree](05_TRUTH_TREE.md). Finalize cannot report success if required tests fail or are skipped; manual verification remains pending unless separately performed and recorded with provenance.

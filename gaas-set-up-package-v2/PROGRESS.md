@@ -4,7 +4,7 @@
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Step 2 — implementation and development verification complete. Combined Step 1–2 engineering review and targeted refinement pending.
+**Current step:** Targeted refinement after Steps 1–2 complete — finalization failure propagation and PBS decoupling implemented; awaiting independent review before Step 3.
 
 **Product status:** Local Truth Tree and five validation suites available for review. Researcher deployment remains pending.
 
@@ -20,7 +20,8 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Design documentation | COMPLETE | 13 linked design documents committed in [b3c252a](https://github.com/QuangPham2404/HPCC-Agent-Set-Up-Package/commit/b3c252a2cfb4d61b8740aba981b0857f61d9e092) |
 | Step 1 — Truth Tree and CLI | COMPLETE | 19 development tests passed. Independent review and acceptance confirmed by the researcher. |
 | Step 2 — Validation software | COMPLETE | All 22 runtime checks integrated. 33 tests passed in standard and optimized runs. Live infrastructure verification remains pending. |
-| Step 3 — Agent instruction upgrade | NOT STARTED | Depends on working software interface and validators |
+| Targeted refinement (Steps 1–2) | COMPLETE | Finalization failure propagation and PBS decoupling implemented; 37 tests passed per run. Awaiting independent review. |
+| Step 3 — Agent instruction upgrade | NOT STARTED | Depends on working software interface, validators and refinement review |
 | Step 4 — Integration and development verification | NOT STARTED | Depends on Steps 1–3 |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
 | Distribution/deployment | DEFERRED | Evaluate after development and testing |
@@ -93,6 +94,7 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Truth Tree state, persistence and reference tests | PASS | Prerequisites, retries, staleness, isolated records, corrupted state, document integrity, interrupted publication and concurrent access |
 | Truth Tree fixture and CLI integration | PASS | Fixture completion and failed rechecks. Production CLI returned NOT_RUN/BLOCKED and rejected result injection. |
 | Step 2 validators and CLI | PASS | 14 new tests cover all suites, actual Git using disposable local repositories, mock SSH/GAAS, static linting and production dispatch |
+| Refinement regressions (finalization propagation, PBS decoupling) | PASS | 4 new Truth Tree tests plus extended validator/CLI cases; 37 total per run |
 | Live GAAS and network Git | NOT RUN | Development used authorized local fixtures. No live GAAS, production network repository or PBS job was used. |
 | V2 agent onboarding smoke tests | NOT RUN | No integrated product |
 | V2 extensive cross-harness/platform tests | NOT RUN | Deferred until Phase 2 |
@@ -101,10 +103,11 @@ V1's initial pilot is prior evidence, not a V2 test result.
 
 ## 5. Open implementation decisions and blockers
 
-Step 1 review is complete. Step 2 has no open implementation blocker. Combined review and targeted refinement are pending before Step 3.
+Step 1 review is complete. The targeted refinement cycle is implemented; combined independent review is pending before Step 3. No open implementation blocker.
 
 | Topic | Resolve during |
 |---|---|
+| Finalization failure propagation and PBS decoupling (DEC-027, DEC-028) | Independent review before Step 3 |
 | Instruction discovery and integration with actual CLI | Step 3 |
 | Packaging, supported runtime matrix and deployment | Later, guided by tests |
 
@@ -162,6 +165,15 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Offline subprocess CLI smoke returned BLOCKED for missing inputs and prerequisites, recorded Stage 0, and confirmed project isolation. Compilation and diff checks passed. V1 and the design baseline remained unchanged.
 - Contract refinements include one approved branch, explicit path scopes, raw file equality with bounded total bytes, and an exact config and policy block for the linter. Preflight returns an advisory result without mutating stage stamps. Approval and PBS settings remain supplied facts, and static discovery checks do not establish fresh-session loading.
 - Next gate is combined engineering review and targeted refinement. Step 3 remains unstarted.
+
+### 2026-12-01 — Targeted refinement: finalization propagation and PBS decoupling
+- Status: implemented and tested; independent review pending before Step 3.
+- Changes / files: `model.py` (REVALIDATE projection and revalidation event validation), `service.py` (revalidation derivation in finalization dispatch), `validators/__init__.py` (recheck markers with failing subtest diagnostics), `validators/git_project.py` and `validators/instructions.py` (PBS path fields removed from validated contracts); tests, `README.md`, `VALIDATION.md` and design docs 03/04/05/06/07/10/11/12 updated.
+- Decisions or deviations: DEC-027 — an unsuccessful finalization recheck (FAIL/ERROR/BLOCKED on FINAL-02/03/04) marks the refuted checkpoint REVALIDATE, stales attempted dependents before Stage 6, and reports the earliest affected checkpoint as `next_checkpoint`; the revalidation is recorded in the Stage 6 attempt event, so the ledger and the deterministic summary remain the only state authority, prior attempts and evidence artifacts are untouched, and the failing subtest IDs/messages are retained in the finalization evidence and stamp messages. A NOT_RUN recheck only fails finalization. DEC-028 — workload PBS execution directories and job-script paths are no longer Stage 2–3 configuration fields, scope checks or linter-matched values; they may appear only as optional, never-matched context keys in the installed `gaas-config` block, and contextual notes belong in decision reports, which never induce staleness. The PBS-via-policy requirement, authorized GAAS path scopes and site account/queue recording are preserved, and no PBS directory, script or scheduler validation exists.
+- Tests run and observed results: from `implementation/`, `python3 -m unittest discover -s tests -q` and `python3 -O -m unittest discover -s tests -q` (Linux, Python 3.12.3, Git 2.43.0) each passed all 37 tests (19 Step 1, 14 Step 2, 4 new refinement tests plus extended Step 2 cases). New coverage: single and multiple affected stages, intermediate-stage invalidation, recovery through checkpoint reruns, forged/contradictory revalidation events rejected by the projection, PBS keys absent/present/changed in configuration and linter inputs, retained GAAS scope enforcement, and the production CLI drift flow (Stage 4 REVALIDATE, Stage 5 STALE, next checkpoint 4, rerun then finalize). The documented offline CLI example was replayed manually and matched `README.md`.
+- Evidence (commit/report links): this entry; see `implementation/VALIDATION.md` for the updated contracts.
+- Blockers / limitations: revalidation propagation was exercised only with development fixtures, not real GAAS/network drift. The dispatch trusts revalidation markers only from bundled finalization results; a test-seam validator failure without markers fails finalization without propagating (documented in tests). Linter context keys accept any placeholder-free string; no PBS-semantics validation by design. `schema_version` stays 1: pre-refinement timelines load unchanged, but timelines written by this version are rejected by pre-refinement code (single-version development tool). Live GAAS, network Git, PBS and native Windows/macOS remain unverified.
+- Next action: independent review of the refinement, then start Step 3.
 
 ## 7. Update protocol
 

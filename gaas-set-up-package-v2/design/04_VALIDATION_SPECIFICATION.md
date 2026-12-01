@@ -43,11 +43,11 @@ Inputs: confirmed installation path, structured verified project config, require
 |---|---|---|
 | INST-01 | Required personalized file exists at approved local path | Missing/wrong location |
 | INST-02 | Required configuration fields populated, required placeholders absent | Missing field or unresolved placeholder |
-| INST-03 | Parsed configuration matches verified SSH, repo, paths, scopes and confirmed PBS settings | Field-level mismatch |
+| INST-03 | Parsed configuration matches verified SSH, repo, paths, scopes and confirmed scheduler account/queue settings | Field-level mismatch |
 | INST-04 | Required policy blocks present and unchanged under defined canonical comparison | Missing/modified block |
 | INST-05 | Supported reference exists or explicitly recorded manual-read fallback is present | Missing/unsupported reference or fallback |
 
-Use structured config section and static linter, not subjective prose scoring. Exact canonical blocks and parsing contract OPEN. Contextual contradictions may merit separate reviewer/user check; static checks do not prove behavior. Fresh-session instruction loading remains manual/product evaluation if not mechanically verifiable.
+Use structured config section and static linter, not subjective prose scoring. Exact canonical blocks and parsing contract OPEN. Contextual contradictions may merit separate reviewer/user check; static checks do not prove behavior. Fresh-session instruction loading remains manual/product evaluation if not mechanically verifiable. Workload PBS execution directories and job-script paths are not validated fields: the linter neither requires nor matches them (it accepts them only as optional, well-formed context keys), because the agent fixes them during ordinary research based on the actual workload.
 
 ## Finalization suite (Stage 6)
 | ID | PASS | FAIL / diagnostic |
@@ -57,7 +57,9 @@ Use structured config section and static linter, not subjective prose scoring. E
 | FINAL-03 | Required project/repository/sync invariants still pass | Paths or approved revision drift |
 | FINAL-04 | Installed instruction checks still pass | Missing or inconsistent policy |
 
+A failed or unsuccessful recheck (FAIL/ERROR/BLOCKED) marks the rechecked checkpoint as requiring revalidation and stales dependent checkpoints; the Truth Tree reports the earliest affected checkpoint as the next checkpoint. The affected stage keeps its historical results, and the failed finalization attempt retains the underlying failing subtest diagnostics to support agent-driven correction. A recheck that merely could not run (NOT_RUN) only fails finalization; it does not refute the prior PASS.
+
 On success report configuration complete — manual verification pending. No PBS job submission as an automatic gate unless separately approved in a later design. Manual smoke tests verify actual ordinary usage, PBS submission/output, and instruction discovery.
 
 ## Suite execution
-Software owns test selection, execution, result aggregation and persistence. Agent provides inputs and invokes one checkpoint command; it cannot supply its own PASS result. Precondition failure blocks progression. Record all attempts and per-test diagnostics, including skipped checks; no infinite automatic retry. Revalidate affected checkpoints if config changes; finalization rechecks critical facts. Output must be usable by both human and agent, with no secrets. Product tests for these validators belong in [10](10_TESTING_STRATEGY.md).
+Software owns test selection, execution, result aggregation and persistence. Agent provides inputs and invokes one checkpoint command; it cannot supply its own PASS result. Precondition failure blocks progression. Record all attempts and per-test diagnostics, including skipped checks; no infinite automatic retry. Revalidate affected checkpoints if config changes; finalization rechecks critical facts and propagates refuted checkpoints as above. Output must be usable by both human and agent, with no secrets. Product tests for these validators belong in [10](10_TESTING_STRATEGY.md).

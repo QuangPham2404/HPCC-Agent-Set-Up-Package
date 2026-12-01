@@ -123,6 +123,55 @@ def _invalidate(stamps, event, include_current):
         stamp["documents"].pop("validation_results", None)
 
 
+def _apply_revalidation(stamps, event):
+    """Propagate a failed finalization recheck to the affected checkpoints.
+
+    Each rechecked stage whose invariants no longer hold is marked REVALIDATE,
+    attempted dependents before Stage 6 become STALE, and history is left
+    untouched: prior attempts and their evidence stay readable through the
+    ledger and the linked finalization artifact.
+    """
+    entries = event["revalidation"]
+    _require(isinstance(entries, list) and entries)
+    order = list(SUITES)
+    marked = []
+    unsuccessful = {"FAIL", "ERROR", "BLOCKED"}
+    failing_finals = {test["id"] for test in event["tests"] if test["status"] in unsuccessful}
+    for entry in entries:
+        _require(isinstance(entry, dict) and set(entry) == {"stage", "test", "failing_tests"})
+        stage, test, failing = entry["stage"], entry["test"], entry["failing_tests"]
+        _require(stage in prerequisites("6") and stage not in marked)
+        _require(test in failing_finals)
+        _require(isinstance(failing, list) and failing
+                 and all(isinstance(item, str) and item in SUITES[stage] for item in failing)
+                 and len(set(failing)) == len(failing))
+        marked.append(stage)
+    _require(marked == [stage for stage in order if stage in marked])
+    _require(all(stamps[prior]["status"] == "PASS" for prior in prerequisites("6")))
+    for entry in entries:
+        _require(stamps[entry["stage"]]["status"] == "PASS")
+    when = event["timestamp"]
+    first = order.index(marked[0])
+    for index in range(first + 1, order.index("6")):
+        stage = order[index]
+        stamp = stamps[stage]
+        if stage in marked or stamp["latest_attempt"] is None:
+            continue
+        cause = max(prior for prior in marked if order.index(prior) < index)
+        stamp.update(status="STALE", timestamp=when,
+                     message=f"Stage {cause} failed its finalization recheck. Rerun this checkpoint.",
+                     tests=[])
+        stamp["documents"].pop("validation_results", None)
+    for entry in entries:
+        stamp = stamps[entry["stage"]]
+        listing = ", ".join(entry["failing_tests"])
+        stamp.update(status="REVALIDATE", timestamp=when,
+                     message=f"Finalization recheck {entry['test']} failed ({listing}). "
+                             "Rerun this checkpoint and review the finalization diagnostics.",
+                     tests=[])
+        stamp["documents"].pop("validation_results", None)
+
+
 def _require(condition):
     if not condition:
         raise ValueError("Invalid timeline event")
@@ -167,6 +216,9 @@ def summarize(project, history):
             stamp.update(status=status, timestamp=when, message=event["message"],
                          tests=tests, latest_attempt=revision)
             _invalidate(stamps, event, include_current=False)
+            if "revalidation" in event:
+                _require(stage == "6" and status != "PASS")
+                _apply_revalidation(stamps, event)
     complete = stamps["6"]["status"] == "PASS"
     return {
         "stages": list(stamps.values()),

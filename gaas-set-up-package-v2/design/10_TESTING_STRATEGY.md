@@ -7,7 +7,7 @@ Distinguish runtime checkpoint tests (researcher configuration, [04](04_VALIDATI
 | Area | Representative cases |
 |---|---|
 | Truth Tree initialization | New project, existing tree, duplicate name, invalid path, isolation between A/B |
-| State transitions | PASS aggregation, failure, blocked/not-run, skipped prerequisite, retry, config drift, finalization refusal |
+| State transitions | PASS aggregation, failure, blocked/not-run, skipped prerequisite, retry, config drift, finalization refusal, failed finalization recheck propagation and recovery |
 | Persistence | Interrupted writes, previous attempt retained, invalid JSON, no missing evidence presented as PASS |
 | References | Relative paths, missing links, traversal, incorrect project, report registration |
 | SSH validator | Valid connection, wrong account/host, auth failure, timeout, nonzero command, no credential leakage |

@@ -69,8 +69,6 @@ The validators never request passwords or MFA input.
   "remote_url": "https://git.example/team/my-project.git",
   "branch_ref": "refs/heads/main",
   "baseline_revision": "0123456789abcdef0123456789abcdef01234567",
-  "pbs_execution_dir": "/home/researcher/code/my-project",
-  "pbs_job_script": "/home/researcher/code/my-project/scripts/run.pbs",
   "pbs_account": "approved-account",
   "pbs_queue": null,
   "gaas_paths": [
@@ -82,12 +80,17 @@ The validators never request passwords or MFA input.
 Use canonical absolute roots and a full branch ref. The baseline and target
 must be full 40- or 64-character lowercase commit IDs. Supply an empty
 `gaas_paths` list if there are no additional scopes. The GAAS project root is
-the initial read-write scope, with the most specific recorded scope taking
-precedence. PBS execution requires recorded read-write scope. A supplied job
-script needs recorded read scope. Use explicit `null` for a script, account
-or queue that the researcher confirms is inapplicable. The scope and scheduler
-values are recorded expectations. These checks do not contact PBS or test
+the initial read-write scope. Use explicit `null` for an account or queue
+that the researcher confirms is inapplicable. The scope and scheduler values
+are recorded expectations. These checks do not contact PBS or test
 scheduler entitlements.
+
+Workload PBS execution directories and job-script locations are not
+onboarding fields: the agent determines them during ordinary research based
+on the actual workload. Record known ones, if useful, as optional context in
+Stage 2–3 decision reports, which never invalidate checkpoints. All
+computational workloads still run through PBS under the installed policy,
+within the authorized GAAS path scopes.
 
 The Git probes support credential-free HTTPS URLs and SSH URLs including
 SCP-style Git syntax. Fetch URLs in each runtime and the local push URL must
@@ -184,9 +187,15 @@ live under the local project root. Use a single top-level fenced
 | --- | --- |
 | `runtime` | Python's local `sys.platform`, for example `linux` in WSL |
 | `ssh_alias`, `gaas_username`, `gaas_hosts` | Stage 1 values, with hosts lowercased, deduplicated and sorted |
-| `local_root`, `gaas_root`, `gaas_paths`, `remote_name`, `remote_url`, `branch_ref`, `pbs_execution_dir`, `pbs_job_script`, `pbs_account`, `pbs_queue` | Exact Stage 2–3 values, using the normalized local path representation |
+| `local_root`, `gaas_root`, `gaas_paths`, `remote_name`, `remote_url`, `branch_ref`, `pbs_account`, `pbs_queue` | Exact Stage 2–3 values, using the normalized local path representation |
 | `sync_method` | `shared-git` |
 | `target_revision` | Stage 4 target revision |
+
+The linter neither requires nor matches workload PBS paths. `pbs_execution_dir`
+and `pbs_job_script` may appear only as optional context keys: when present
+they must be a string or `null` without recognized placeholders, and their
+absence or modification never affects the outcome. Put broader workload
+context in the file's prose or decision reports.
 
 Open the fence with three backticks followed by `gaas-config`. Put strict JSON
 on the next lines and close it with three backticks on their own line.
@@ -226,8 +235,14 @@ It verifies the linked evidence through the Truth Tree loader.
 | FINAL-04 | Installed configuration, policy and discovery still pass. |
 
 Final PASS sets configuration complete and manual verification pending. The
-validator does not submit jobs. Status reflects the latest completed or
-invalidated checkpoint attempts. Run finalization again to check current
+validator does not submit jobs. A failed or unsuccessful recheck (FAIL,
+ERROR or BLOCKED on FINAL-02, FINAL-03 or FINAL-04) marks the rechecked
+checkpoint `REVALIDATE`, stales attempted dependent checkpoints and reports
+the earliest affected checkpoint as the next checkpoint; rerun that
+checkpoint and its stale dependents before finalizing again. The failed
+finalization attempt and its underlying failing subtest diagnostics remain
+in the history and linked evidence. A recheck that could not run only fails
+finalization. Run finalization again, after recovery, to check current
 external state.
 
 ## Reproduce the development verification

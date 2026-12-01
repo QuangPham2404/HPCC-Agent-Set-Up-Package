@@ -47,7 +47,7 @@ Record only what actually occurred. If approval is absent, record pending; never
 ## Structured inputs (proposed)
 Environment: OS/shell/runtime, local vs remote, tools, track.
 SSH: approved connection arguments/alias, expected username and trusted host identity, no key contents.
-Project: local/GAAS roots, repository identity and allowed URLs, branch/ref and revision, PBS execution path/job script, required account/queue if applicable, authorized additional paths/access scopes.
+Project: local/GAAS roots, repository identity and allowed URLs, branch/ref and revision, required PBS account/queue if applicable, authorized additional paths/access scopes. Workload PBS execution directories and job-script paths are not structured inputs; they are optional context the agent determines during research and records in decision reports if useful.
 Manifest: explicit project-relative include files, exclusions/rules, approved baseline/target scope, approval reference. Example:
 ```json
 {

@@ -66,8 +66,6 @@ class ProjectConfig:
     identity: tuple
     branch_ref: str
     baseline_revision: str
-    pbs_execution_dir: str
-    pbs_job_script: str | None
     pbs_account: str | None
     pbs_queue: str | None
     gaas_paths: list
@@ -76,18 +74,15 @@ class ProjectConfig:
 def config(inputs):
     data = fields(inputs, "2-3", "configuration", {
         "local_root", "gaas_root", "remote_name", "remote_url", "branch_ref",
-        "baseline_revision", "pbs_execution_dir", "pbs_job_script", "pbs_account",
-        "pbs_queue", "gaas_paths",
+        "baseline_revision", "pbs_account", "pbs_queue", "gaas_paths",
     })
     local = local_path(data["local_root"], "local project root")
     gaas = remote_path(data["gaas_root"], "GAAS project root")
-    execution = remote_path(data["pbs_execution_dir"], "PBS execution directory")
-    script = remote_path(data["pbs_job_script"], "PBS job script") if data["pbs_job_script"] is not None else None
     if gaas.as_posix() == "/" or local == local.parent:
         blocked("Use specific approved project roots.")
     if not isinstance(data["gaas_paths"], list) or len(data["gaas_paths"]) > 32:
         blocked("Supply the additional approved GAAS path scopes as a list.")
-    scopes = {gaas: "read-write"}
+    scopes = {gaas}
     for scope in data["gaas_paths"]:
         if (not isinstance(scope, dict) or scope.keys() != {"path", "access"}
                 or scope["access"] not in ("read-only", "read-write")):
@@ -95,12 +90,7 @@ def config(inputs):
         path = remote_path(scope["path"], "GAAS scope path")
         if path in scopes or path.as_posix() == "/":
             blocked("Use distinct and specific GAAS scope paths.")
-        scopes[path] = scope["access"]
-    def scope_for(path):
-        return next((scopes[root] for root in sorted(scopes, key=lambda p: -len(p.parts))
-                     if path.is_relative_to(root)), None)
-    if scope_for(execution) != "read-write" or (script is not None and scope_for(script) is None):
-        blocked("PBS execution needs approved write scope and the script needs approved read scope.")
+        scopes.add(path)
     ref = matches(data["branch_ref"], REF, "full branch ref (refs/heads/...)")
     if (".." in ref or "//" in ref or ref.endswith(("/", ".")) or
             any(part.startswith(".") or part.endswith(".lock") for part in ref.split("/"))):
@@ -115,7 +105,7 @@ def config(inputs):
             matches(data[name], r"[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}", name)
     return ProjectConfig(local, gaas, matches(data["remote_name"], NAME, "Git remote name"),
                          url, identity, ref, matches(data["baseline_revision"], OID, "full baseline commit ID"),
-                         str(execution), str(script) if script is not None else None, data["pbs_account"], data["pbs_queue"],
+                         data["pbs_account"], data["pbs_queue"],
                          data["gaas_paths"])
 
 

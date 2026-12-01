@@ -11,10 +11,10 @@
 | Existing Git history may already contain sensitive content | Review before clone/publication; gitignore is not retroactive; no automatic history rewrite |
 | Read access does not prove push permission | Observe approved push when needed; report untested write ability |
 | Static policy checks do not prove instruction loading/compliance | Manual/fresh-session and cross-harness evaluation |
-| Past PASS can become stale | Revalidate critical outcomes and invalidate affected stages on config change |
+| Past PASS can become stale | Revalidate critical outcomes and invalidate affected stages on config change or refuting finalization recheck |
 | Python/runtime unavailable | Development venv only; final distribution OPEN |
 | Platform and harness variability | Explicit test matrix, thin adapters, no universal compatibility claims |
-| PBS site-specific settings | Discover/confirm account/queue and actual execution path; manual scheduled smoke test |
+| PBS site-specific settings | Confirm account/queue during onboarding where applicable; execution directories and job scripts are agent-determined during research; no PBS directory/script/scheduler validation; manual scheduled smoke test |
 
 ## DEFERRED capabilities
 - Extensive Track C automation and testing; V1 guidance retained for reference.

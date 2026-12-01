@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from gaas_truth_tree import storage
 from gaas_truth_tree.model import (STAGES, SUITES, IntegrityError, InvalidInput,
-                                   aggregate, encode_json)
+                                   aggregate, document_path, encode_json, make_timeline)
 from gaas_truth_tree.service import CheckResult, _checkpoint, record
 from gaas_truth_tree.storage import Store
 
@@ -225,6 +225,145 @@ class TreeTest(unittest.TestCase):
         self.assertEqual(final["status"], "FAIL")
         self.assertEqual(final["message"], "Fixture invariant drift.")
         self.assertFalse(self.project.load()["configuration_complete"])
+        # A failure without the software revalidation marker is only a failed
+        # finalization attempt; it does not by itself refute Stage 1.
+        self.assertEqual(stage_stamp(self.project.load(), "1")["status"], "PASS")
+
+    def _drifted(self, test_id, stage, failures):
+        return CheckResult(
+            "FAIL", f"Rechecks did not pass. Failing tests: {', '.join(failures)}.",
+            {"subtests": {}, "revalidate_stage": stage,
+             "failing_tests": [{"id": test, "status": "FAIL", "message": f"{test} drifted."}
+                               for test in failures]})
+
+    def test_failed_finalization_recheck_marks_revalidation(self):
+        self.complete()
+        final = self.attempt("6", lambda *args: {**passes("6")(*args),
+                                                 "FINAL-02": self._drifted("FINAL-02", "1", ["SSH-02"])})
+        self.assertEqual(final["status"], "FAIL")
+        timeline = self.project.load()
+        first = stage_stamp(timeline, "1")
+        self.assertEqual(first["status"], "REVALIDATE")
+        self.assertIn("FINAL-02", first["message"])
+        self.assertIn("SSH-02", first["message"])
+        self.assertEqual(first["tests"], [])
+        self.assertNotIn("validation_results", first["documents"])
+        self.assertIsNotNone(first["latest_attempt"])
+        for stage in ("2-3", "4", "5"):
+            self.assertEqual(stage_stamp(timeline, stage)["status"], "STALE")
+        self.assertEqual(timeline["next_checkpoint"], "1")
+        self.assertFalse(timeline["configuration_complete"])
+        self.assertEqual(timeline["manual_verification"], "NOT_READY")
+        # Historical results and validation evidence remain readable.
+        history = timeline["history"]
+        self.assertEqual(len(history), 11)
+        prior = history[first["latest_attempt"] - 1]
+        self.assertEqual(prior["status"], "PASS")
+        self.assertTrue((self.project.root / prior["path"]).is_file())
+        final_event = history[-1]
+        self.assertEqual(final_event["revalidation"],
+                         [{"stage": "1", "test": "FINAL-02", "failing_tests": ["SSH-02"]}])
+        evidence = json.loads((self.project.root / final_event["path"]).read_bytes())
+        self.assertEqual(evidence["evidence"]["FINAL-02"]["failing_tests"][0]["message"], "SSH-02 drifted.")
+        # Recovery reruns the affected checkpoint, then the stale dependents.
+        self.assertEqual(self.attempt("6")["status"], "BLOCKED")
+        self.assertEqual(self.attempt("1")["status"], "PASS")
+        for stage in ("2-3", "4", "5", "6"):
+            self.assertEqual(self.attempt(stage)["status"], "PASS")
+        restored = self.project.load()
+        self.assertTrue(restored["configuration_complete"])
+        self.assertIsNone(restored["next_checkpoint"])
+
+    def test_failed_finalization_recheck_marks_each_affected_stage(self):
+        self.complete()
+
+        def validator(*args):
+            results = passes("6")(*args)
+            results["FINAL-02"] = self._drifted("FINAL-02", "1", ["SSH-01"])
+            results["FINAL-04"] = self._drifted("FINAL-04", "5", ["INST-04"])
+            return results
+
+        final = self.attempt("6", validator)
+        self.assertEqual(final["status"], "FAIL")
+        timeline = self.project.load()
+        self.assertEqual(stage_stamp(timeline, "1")["status"], "REVALIDATE")
+        self.assertEqual(stage_stamp(timeline, "5")["status"], "REVALIDATE")
+        for stage in ("2-3", "4"):
+            self.assertEqual(stage_stamp(timeline, stage)["status"], "STALE")
+        self.assertEqual(timeline["next_checkpoint"], "1")
+        # An intermediate affected stage stales only its own dependents, and a
+        # rechecked stage that still holds keeps its PASS.
+        for stage in ("1", "2-3", "4", "5"):
+            self.attempt(stage)
+        final = self.attempt("6", lambda *args: {**passes("6")(*args),
+                                                 "FINAL-03": self._drifted("FINAL-03", "4", ["SYNC-05"])})
+        self.assertEqual(final["status"], "FAIL")
+        timeline = self.project.load()
+        self.assertEqual(stage_stamp(timeline, "4")["status"], "REVALIDATE")
+        self.assertEqual(stage_stamp(timeline, "5")["status"], "STALE")
+        self.assertEqual(stage_stamp(timeline, "2-3")["status"], "PASS")
+        self.assertEqual(timeline["next_checkpoint"], "4")
+
+    def test_revalidation_projection_rejects_contradictory_events(self):
+        self.complete()
+
+        def revalidation(stage="1", test="FINAL-02", failing=None):
+            return [{"stage": stage, "test": test, "failing_tests": failing or ["SSH-02"]}]
+
+        # A passing finalization can never carry a revalidation.
+        passed = json.loads(json.dumps(self.project.load()["history"]))
+        passed[-1]["revalidation"] = revalidation()
+        with self.assertRaises(ValueError):
+            make_timeline(self.project.load()["project"], passed)
+
+        drifted = self.attempt("6", lambda *args: {**passes("6")(*args),
+                                                   "FINAL-02": self._drifted("FINAL-02", "1", ["SSH-02"])})
+        self.assertEqual(drifted["status"], "FAIL")
+        base = self.project.load()
+
+        def forged(**changes):
+            history = json.loads(json.dumps(base["history"]))
+            history[-1].update(changes)
+            return base["project"], history
+
+        cases = (
+            {"revalidation": revalidation(test="FINAL-01")},
+            {"revalidation": revalidation(failing=["SSH-99"])},
+            {"revalidation": revalidation(stage="0")},
+            {"revalidation": revalidation() + revalidation()},
+        )
+        for changes in cases:
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                make_timeline(*forged(**changes))
+        # Affected stages must be listed in stage order.
+        for stage in ("1", "2-3", "4", "5"):
+            self.attempt(stage)
+        both = self.attempt("6", lambda *args: {**passes("6")(*args),
+                                                "FINAL-02": self._drifted("FINAL-02", "1", ["SSH-01"]),
+                                                "FINAL-04": self._drifted("FINAL-04", "5", ["INST-04"])})
+        self.assertEqual(both["status"], "FAIL")
+        history = json.loads(json.dumps(self.project.load()["history"]))
+        history[-1]["revalidation"] = list(reversed(history[-1]["revalidation"]))
+        with self.assertRaises(ValueError):
+            make_timeline(base["project"], history)
+
+    def test_revalidation_requires_complete_passing_prerequisites(self):
+        for stage in ("1", "2-3", "4"):
+            self.configure(stage)
+            self.attempt(stage)
+        # Stage 5 was never attempted, so finalization could not have rechecked
+        # anything. A forged revalidation event must be rejected on replay.
+        when = "2026-12-01T00:00:00+00:00"
+        history = json.loads(json.dumps(self.project.load()["history"]))
+        event = {"stage": "6", "timestamp": when, "action": "attempt",
+                 "kind": "validation_results", "sha256": "0" * 64, "status": "FAIL",
+                 "message": "Forged finalization.",
+                 "tests": [{"id": test, "status": "FAIL", "message": "Forged.", "timestamp": when}
+                           for test in SUITES["6"]],
+                 "revalidation": [{"stage": "1", "test": "FINAL-02", "failing_tests": ["SSH-02"]}]}
+        event["path"] = document_path("6", "validation_results", len(history) + 1, event["sha256"])
+        with self.assertRaises(ValueError):
+            make_timeline(self.project.load()["project"], [*history, event])
 
     def test_validator_input_scope_matches_invalidation_direction(self):
         self.configure("1")

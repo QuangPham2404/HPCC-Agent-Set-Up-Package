@@ -61,7 +61,7 @@ directory. Read `timeline.json`, find a stage's `documents` or a history
 entry's `path`, and open that path relative to the project tree root. Stage
 order is 0, 1, 2–3, 4, 5, 6. Each history entry represents one committed record
 or checkpoint attempt. `latest_attempt` is its one-based position in the
-history, including when the result has become stale.
+history, including when the result has become stale or requires revalidation.
 
 | Record kind | Input and provenance |
 | --- | --- |
@@ -94,6 +94,14 @@ retry passes. Identical consecutive submissions for a stage and kind are
 idempotent. Validators receive supplied structured inputs for their stage and
 earlier stages, including Stage 0. This keeps input visibility aligned with
 invalidation.
+
+An unsuccessful finalization recheck marks each affected checkpoint
+`REVALIDATE` and stales attempted dependent checkpoints. The Truth Tree
+reports the earliest affected checkpoint as the next checkpoint, and the
+failed finalization attempt keeps the underlying failing subtest
+diagnostics in its linked evidence. Rerun the affected checkpoint, then the
+stale dependents, then finalization. A recheck that merely could not run
+fails finalization without invalidating the prior PASS.
 
 ## Persistence and independent verification
 
