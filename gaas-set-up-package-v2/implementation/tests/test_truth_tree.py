@@ -387,9 +387,9 @@ class CliTest(unittest.TestCase):
         report.write_text("# Local environment")
         self.cli("record", "alpha", "0", "agent_decisions", str(report))
         self.cli("record", "alpha", "1", "configuration", "-", data='{"status":"PASS"}')
-        unsupported = self.cli("checkpoint", "alpha", "1", code=4)
-        self.assertEqual(unsupported["result"]["status"], "NOT_RUN")
-        self.assertIn("not implemented", unsupported["result"]["message"])
+        invalid = self.cli("checkpoint", "alpha", "1", code=3)
+        self.assertEqual(invalid["result"]["status"], "BLOCKED")
+        self.assertIn("Missing: alias, hosts, username", invalid["result"]["message"])
         blocked = self.cli("finalize", "alpha", code=3)
         self.assertEqual(blocked["result"]["status"], "BLOCKED")
         status = self.cli("status", "alpha")
@@ -402,7 +402,7 @@ class CliTest(unittest.TestCase):
         self.cli("checkpoint", "alpha", "0", code=2, json_output=False)
         self.cli("status", code=2, json_output=False)
 
-    def test_cli_finalization_with_fresh_prerequisites_has_no_fixture_validator(self):
+    def test_cli_finalization_with_fixture_prerequisites_requires_real_inputs(self):
         store = Store(self.root / "truth_trees")
         with store.project("eligible", create=True) as project:
             project.initialize("A")
@@ -412,8 +412,10 @@ class CliTest(unittest.TestCase):
                     record(project, stage, "manifest", MANIFEST)
                 _checkpoint(project, stage, {stage: passes(stage)})
             self.assertEqual(project.load()["next_checkpoint"], "6")
-        result = self.cli("finalize", "eligible", code=4)
-        self.assertEqual(result["result"]["status"], "NOT_RUN")
+        result = self.cli("finalize", "eligible", code=3)
+        self.assertEqual(result["result"]["status"], "BLOCKED")
+        self.assertEqual([test["status"] for test in result["result"]["tests"]],
+                         ["PASS", "BLOCKED", "NOT_RUN", "BLOCKED"])
         self.assertFalse(result["timeline"]["configuration_complete"])
 
 

@@ -2,10 +2,11 @@
 
 import argparse
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from .model import RECORD_KINDS, STAGES, SUITES, InvalidInput, TreeError, encode_json
-from .service import checkpoint, record
+from .service import checkpoint, preflight, record
 from .storage import Store
 
 
@@ -24,6 +25,7 @@ def _parser():
         "record": "submit a report or structured input",
         "checkpoint": "run a stage checkpoint",
         "finalize": "run finalization",
+        "preflight": "check local publication scope without certifying a stage",
     }
     for command, description in descriptions.items():
         sub = commands.add_parser(command, help=description)
@@ -58,6 +60,7 @@ def _print_status(root, timeline, result):
 def main(argv=None):
     args = _parser().parse_args(argv)
     result = None
+    preview = None
     try:
         store = Store(PACKAGE_ROOT / "truth_trees")
         with store.project(args.project, create=args.command == "init") as project:
@@ -69,6 +72,8 @@ def main(argv=None):
             elif args.command == "record":
                 data = sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()
                 timeline = record(project, args.stage, args.kind, data)
+            elif args.command == "preflight":
+                preview = preflight(project)
             else:
                 stage = "6" if args.command == "finalize" else args.stage
                 timeline = checkpoint(project, stage)
@@ -82,6 +87,13 @@ def main(argv=None):
             print(message, file=sys.stderr)
         return code
 
+    if preview:
+        if args.json:
+            print(encode_json({"root": root, "preflight": asdict(preview)}).decode(), end="")
+        else:
+            print(f"Publication preflight [{preview.status}] {preview.message}")
+            print("Researcher authorization is required before publication.")
+        return EXIT[preview.status]
     if args.json:
         print(encode_json({"root": root, "timeline": timeline, "result": result}).decode(), end="")
     else:

@@ -4,9 +4,9 @@
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Step 1 — implementation and development tests complete. Independent verification and human review pending.
+**Current step:** Step 2 — implementation and development verification complete. Combined Step 1–2 engineering review and targeted refinement pending.
 
-**Product status:** Local Truth Tree and CLI available for review. Researcher deployment remains pending.
+**Product status:** Local Truth Tree and five validation suites available for review. Researcher deployment remains pending.
 
 [Design entry point](design/README.md) · [Development plan](design/09_DEVELOPMENT_PLAN.md) · [Decision register](design/12_DECISION_REGISTER.md)
 
@@ -18,8 +18,8 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 |---|---|---|
 | Architectural planning | COMPLETE | Agreed product scope, architecture, stages, independent validation and Truth Tree design |
 | Design documentation | COMPLETE | 13 linked design documents committed in [b3c252a](https://github.com/QuangPham2404/HPCC-Agent-Set-Up-Package/commit/b3c252a2cfb4d61b8740aba981b0857f61d9e092) |
-| Step 1 — Truth Tree and CLI | COMPLETE | 19 tests passed in standard and optimized runs. Independent verification and human review pending. |
-| Step 2 — Validation software | NOT STARTED | Depends on Truth Tree interface |
+| Step 1 — Truth Tree and CLI | COMPLETE | 19 development tests passed. Independent review and acceptance confirmed by the researcher. |
+| Step 2 — Validation software | COMPLETE | All 22 runtime checks integrated. 33 tests passed in standard and optimized runs. Live infrastructure verification remains pending. |
 | Step 3 — Agent instruction upgrade | NOT STARTED | Depends on working software interface and validators |
 | Step 4 — Integration and development verification | NOT STARTED | Depends on Steps 1–3 |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
@@ -41,15 +41,15 @@ Status convention: NEXT = immediate planned work, IN PROGRESS = work actually be
 
 Acceptance: a developer can exercise the project Truth Tree lifecycle through the CLI and controlled test fixtures, without an LLM. See [Step 1](design/09_DEVELOPMENT_PLAN.md#step-1--develop-the-truth-tree).
 
-### Step 2 — Validation software (NOT STARTED)
+### Step 2 — Validation software (COMPLETE)
 
-- [ ] Implement SSH suite.
-- [ ] Implement Git/project suite.
-- [ ] Implement synchronization/manifest suite and applicable pre-publication checks.
-- [ ] Implement instruction linter.
-- [ ] Implement finalization suite and current-invariant rechecks.
-- [ ] Integrate suites with automatic Truth Tree updates and diagnostics.
-- [ ] Run positive/negative tests and appropriate small SSH/Git integration checks.
+- [x] Implement SSH suite.
+- [x] Implement Git/project suite.
+- [x] Implement synchronization/manifest suite and applicable pre-publication checks.
+- [x] Implement instruction linter.
+- [x] Implement finalization suite and current-invariant rechecks.
+- [x] Integrate suites with automatic Truth Tree updates and diagnostics.
+- [x] Run positive/negative tests and appropriate small SSH/Git integration checks.
 
 Acceptance: manually invoked checkpoints independently produce accurate results, preserve evidence, update state and refuse invalid certification.
 
@@ -92,7 +92,8 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Truth Tree unit tests | PASS | Aggregation precedence, omitted and malformed results, identity and record shape |
 | Truth Tree state, persistence and reference tests | PASS | Prerequisites, retries, staleness, isolated records, corrupted state, document integrity, interrupted publication and concurrent access |
 | Truth Tree fixture and CLI integration | PASS | Fixture completion and failed rechecks. Production CLI returned NOT_RUN/BLOCKED and rejected result injection. |
-| Real checkpoint validators | NOT RUN | Step 2 |
+| Step 2 validators and CLI | PASS | 14 new tests cover all suites, actual Git using disposable local repositories, mock SSH/GAAS, static linting and production dispatch |
+| Live GAAS and network Git | NOT RUN | Development used authorized local fixtures. No live GAAS, production network repository or PBS job was used. |
 | V2 agent onboarding smoke tests | NOT RUN | No integrated product |
 | V2 extensive cross-harness/platform tests | NOT RUN | Deferred until Phase 2 |
 
@@ -100,11 +101,10 @@ V1's initial pilot is prior evidence, not a V2 test result.
 
 ## 5. Open implementation decisions and blockers
 
-Step 1 has no open implementation blocker. Independent verification and human review are pending before Step 2.
+Step 1 review is complete. Step 2 has no open implementation blocker. Combined review and targeted refinement are pending before Step 3.
 
 | Topic | Resolve during |
 |---|---|
-| Exact test predicates, manifest semantics, remote identity comparison, canonical policy checks and error handling | Step 2 (coordinate with Step 1 interfaces) |
 | Instruction discovery and integration with actual CLI | Step 3 |
 | Packaging, supported runtime matrix and deployment | Later, guided by tests |
 
@@ -143,6 +143,25 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Verified Git ignore rules for runtime trees, the local virtual environment and Python caches. Corrected trailing whitespace flagged by the initial diff check. V1 and the design baseline remained unchanged.
 - The implementation refines the proposed layout by keeping committed history in timeline.json with separately versioned artifacts. Basic JSON shape checks precede Step 2 field validation. Interrupted writes can leave unreferenced artifacts. Platform verification covered Linux only.
 - Next gate is independent verification and human review of Step 1. Step 2 remains unstarted.
+
+### 2026-12-01 — Step 2 opened
+- Researcher confirmed Step 1 independent review and acceptance. Reviewed the runtime contracts, V1 operating rules, and the existing CLI, ledger and tests.
+- Step 2 will keep the existing checkpoint IDs and staleness model. A separate local pre-publication check will inspect the staged scope without certifying any stage.
+
+### 2026-12-01 — Step 2 runtime implementation
+- Added the five validator modules and registered all checkpoint IDs. Preflight compares local index and unpublished commit paths against the recorded manifest without certifying a checkpoint.
+- Selected fresh OpenSSH key-only sessions, comparison of normalized Git remote identities, baseline ancestry, raw blob equality within approved file scope, and a deterministic Markdown linter contract. Finalization reuses the checks after Truth Tree prerequisite verification.
+- First regression run compiled the modules and produced 17 passes and two failures. Both failures expected Step 1's obsolete NOT_RUN status for the empty registry. Updated those cases to assert production BLOCKED outcomes for invalid inputs. Broader verification of real Git objects and controlled SSH responses is in progress.
+
+### 2026-12-01 — Step 2 acceptance verification
+- Completed all 22 tests in the five runtime suites and exposed the read-only publication preflight. [Validation contract and reproduction commands](implementation/VALIDATION.md) document every input, test predicate, authority boundary and verification procedure.
+- Step 1 integration changes are limited to sharing the CheckResult model type, loading the bundled registry, exposing preflight, and distinguishing the finalization prerequisite failure from skipped live rechecks. The storage layout, schema, document records, attempt history and staleness rules are unchanged.
+- The first new fixture run passed 10 of 11 tests. The failing fixture staged its own untracked instruction file along with the intended excluded file. Isolated the fixture's local policy file and reran. Added regressions for intent-to-add, inherited Git TLS overrides, and refusal to finalize after a failed upstream retry.
+- Linux Python 3.12.3 and Git 2.43.0 ran `python3 -m unittest discover -s tests -v` and `python3 -O -m unittest discover -s tests -q` from implementation/. All 33 tests passed in each run, including the 19 Step 1 regressions. The full fixture workflow exercised production CLI dispatch, linked evidence, final PASS with manual verification pending, drift failure and retry, stale and failed prerequisites, and project isolation.
+- Real Git ran against a disposable bare repository and two temporary working copies. Authentication and connectivity failures used injected client responses. Remote shell and Git operations used a controlled local stand-in for GAAS. No real research checkout was modified and no GAAS, network Git or PBS workflow was exercised. Native Windows and macOS remain unverified.
+- Offline subprocess CLI smoke returned BLOCKED for missing inputs and prerequisites, recorded Stage 0, and confirmed project isolation. Compilation and diff checks passed. V1 and the design baseline remained unchanged.
+- Contract refinements include one approved branch, explicit path scopes, raw file equality with bounded total bytes, and an exact config and policy block for the linter. Preflight returns an advisory result without mutating stage stamps. Approval and PBS settings remain supplied facts, and static discovery checks do not establish fresh-session loading.
+- Next gate is combined engineering review and targeted refinement. Step 3 remains unstarted.
 
 ## 7. Update protocol
 

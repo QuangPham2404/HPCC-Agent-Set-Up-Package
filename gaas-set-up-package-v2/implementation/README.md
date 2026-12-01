@@ -1,8 +1,10 @@
 # GAAS Truth Tree
 
-Step 1 provides a local, harness-independent project timeline and document
-index. It runs on Python 3.10 or later using the standard library. Development
-verification ran on Linux with Python 3.12.3.
+The GAAS setup package provides a local, harness-independent Truth Tree and
+validation CLI. It uses Python 3.10 or later with the standard library.
+Live validators also need OpenSSH and Git. Development verification ran on
+Linux with Python 3.12.3 and Git 2.43.0. See the
+[validation contract](VALIDATION.md) for real checkpoint inputs and outcomes.
 
 ## Run from the implementation directory
 
@@ -17,16 +19,15 @@ python3 -m gaas_truth_tree --help
 python3 -m gaas_truth_tree init demo --track A
 python3 -m gaas_truth_tree init second-project --track B
 printf '# Exploration\nLocal terminal; existing project.\n' | python3 -m gaas_truth_tree record demo 0 agent_decisions -
-printf '{"alias":"example-gaas"}\n' | python3 -m gaas_truth_tree record demo 1 configuration -
 python3 -m gaas_truth_tree checkpoint demo 1
 python3 -m gaas_truth_tree finalize demo
 python3 -m gaas_truth_tree --json status demo
 python3 -m gaas_truth_tree status second-project
 ```
 
-The example checkpoint exits with `NOT_RUN` (4) and finalization exits with
-`BLOCKED` (3). Each invocation records its outcome and required subtest
-diagnostics. The first project displays Stage 0 as `RECORDED` and
+This example leaves out live checkpoint inputs so it can run offline.
+Checkpoint 1 and finalization each exit with `BLOCKED` (3) and record the
+reason. The first project displays Stage 0 as `RECORDED` and
 `configuration_complete` as false. The second project stays empty.
 
 Every command requires an explicit project ID of 1–63 lowercase ASCII letters,
@@ -42,6 +43,7 @@ usage message on stderr.
 | `record` | `PROJECT STAGE KIND FILE`, with `-` for stdin |
 | `checkpoint` | `PROJECT {1,2-3,4,5}` |
 | `finalize` | `PROJECT`, runs Stage 6 |
+| `preflight` | `PROJECT`, checks local publication scope without updating the timeline |
 
 | Exit | Meaning |
 | --- | --- |
@@ -70,9 +72,10 @@ history, including when the result has become stale.
 | `validation_results` | Created by the software for checkpoint attempts |
 
 Keep credentials and other secrets out of all documents and test diagnostics.
-Use concise reports. Configuration and manifest fields receive basic JSON shape
-checks in Step 1. Their domain rules are deferred to Step 2. Checkpoints 1–5
-require stage configuration, with an additional manifest at Stage 4. Stage 0
+Use concise reports. The CLI checks JSON shape on ingestion, and the
+validators enforce the [stage-specific fields and scope](VALIDATION.md).
+Checkpoints 1–5 require stage configuration, with an additional manifest at
+Stage 4. Stage 0
 can record discovery without gating Stage 1. Reports provide context. Put
 validation-relevant values and approved scope in structured inputs.
 
@@ -80,10 +83,10 @@ Each checkpoint requires current PASS stamps for all preceding checkpoints.
 Software selects the proposed test IDs and derives status with precedence
 `ERROR`, `FAIL`, `BLOCKED`, `NOT_RUN`, `PASS`. Missing test results are
 `NOT_RUN`. A successful Stage 6 requires all four finalization subtests and
-sets configuration complete with manual verification pending. Step 1 ships an
-empty validator registry, so real invocations fail closed. The CLI accepts no
-caller-supplied validation results. Controlled fixtures call the internal
-dispatch path in the tests.
+sets configuration complete with manual verification pending. The production
+CLI uses the bundled validators and accepts no caller-supplied results.
+Controlled tests can supply outcomes through an internal dispatch path or
+exercise the bundled validators against disposable repositories.
 
 New structured input content stales that stage and subsequent attempted
 checkpoints. Every committed upstream retry stales later attempts, even when the
@@ -114,7 +117,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 Tests use temporary project trees and cover the real CLI as well as the full
-workflow with fixture outcomes. For manual verification, run the example
+workflow with simulated SSH and disposable Git repositories. For manual verification, run the example
 commands and compare `demo` with `second-project` in `status`. Find the report
 path in Stage 0, open it within the reported project root, and inspect the
 checkpoint and finalization events in `timeline.json`. Run the example

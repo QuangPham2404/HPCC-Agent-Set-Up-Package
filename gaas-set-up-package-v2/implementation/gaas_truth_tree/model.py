@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 
@@ -29,6 +30,15 @@ RECORD_KINDS = {
 }
 INPUT_KINDS = {"configuration", "manifest"}
 TEST_STATUSES = ("ERROR", "FAIL", "BLOCKED", "NOT_RUN", "PASS")
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    """A software validator outcome with sanitized diagnostic evidence."""
+
+    status: str
+    message: str
+    evidence: dict | None = None
 
 
 class TreeError(Exception):

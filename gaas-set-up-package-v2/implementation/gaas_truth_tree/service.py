@@ -1,24 +1,8 @@
 """Supplied records and trusted in-process checkpoint dispatch."""
 
-from dataclasses import dataclass
-
 from .model import (INPUT_KINDS, RECORD_KINDS, STAGES, SUITES, TEST_STATUSES,
-                    InvalidInput, aggregate, decode_json, digest, document_path,
+                    CheckResult, InvalidInput, aggregate, decode_json, digest, document_path,
                     encode_json, missing_inputs, prerequisites, timestamp)
-
-
-@dataclass(frozen=True)
-class CheckResult:
-    """One trusted validator result. Evidence and messages must be sanitized."""
-
-    status: str
-    message: str
-    evidence: dict | None = None
-
-
-# Step 2 can populate this code-owned registry. The production CLI has no
-# registry configuration, result submission, or validator discovery mechanism.
-_VALIDATORS = {}
 
 
 def _event(timeline, stage, action, kind, data, when, **details):
@@ -56,17 +40,21 @@ def _uniform(ids, status, message):
     return {test_id: CheckResult(status, message) for test_id in ids}
 
 
-def _run_validator(validator, stage, project, timeline):
-    ids = SUITES[stage]
+def _inputs(stage, project, timeline):
     visible = ("0", *prerequisites(stage), stage)
     documents = {event["path"]: event for event in timeline["history"]}
-    inputs = {
+    return {
         stamp["stage"]: {
             kind: decode_json(project.read_document(documents[reference["path"]]))
             for kind, reference in stamp["documents"].items() if kind in INPUT_KINDS
         }
         for stamp in timeline["stages"] if stamp["stage"] in visible
     }
+
+
+def _run_validator(validator, stage, project, timeline):
+    ids = SUITES[stage]
+    inputs = _inputs(stage, project, timeline)
     try:
         results = validator(timeline["project"].copy(), inputs)
         if not isinstance(results, dict) or results.keys() - set(ids):
@@ -77,15 +65,34 @@ def _run_validator(validator, stage, project, timeline):
                     or (result.evidence is not None and not isinstance(result.evidence, dict))):
                 raise ValueError("Invalid checkpoint result")
             encode_json(result.evidence)
-        return {test_id: results.get(test_id, CheckResult("NOT_RUN", "Validator omitted this test."))
-                for test_id in ids}
+        skipped = CheckResult("NOT_RUN", "This test could not run with the available inputs or prior probe results.")
+        return {test_id: results.get(test_id, skipped) for test_id in ids}
     except Exception:
         # A validator exception can contain private configuration or subprocess output.
         return _uniform(ids, "ERROR", "Validator raised an exception or returned malformed results.")
 
 
 def checkpoint(project, stage):
-    return _checkpoint(project, stage, _VALIDATORS)
+    from .validators import VALIDATORS
+
+    return _checkpoint(project, stage, VALIDATORS)
+
+
+def preflight(project):
+    from .validators import sync
+    from .validators.common import ProbeError
+
+    timeline = project.load()
+    verified = {stamp["stage"] for stamp in timeline["stages"] if stamp["status"] == "PASS"}
+    if not {"1", "2-3"} <= verified:
+        return CheckResult("BLOCKED", "Publication preflight requires PASS at Stages 1 and 2–3.")
+    inputs = _inputs("4", project, timeline)
+    try:
+        return sync.preflight(inputs)
+    except ProbeError as exc:
+        return exc.result
+    except Exception:
+        return CheckResult("ERROR", "The local preflight could not interpret the Git inspection results.")
 
 
 def _checkpoint(project, stage, validators):
@@ -98,11 +105,16 @@ def _checkpoint(project, stage, validators):
     missing = missing_inputs(stamps[stage])
     ids = SUITES[stage]
     if unmet:
-        results = _uniform(ids, "BLOCKED", "Required checkpoints must PASS: " + ", ".join(unmet))
+        message = "Required checkpoints must PASS: " + ", ".join(unmet)
+        if stage == "6":
+            results = _uniform(ids, "NOT_RUN", "Required prior checkpoints did not pass.")
+            results[ids[0]] = CheckResult("BLOCKED", message)
+        else:
+            results = _uniform(ids, "BLOCKED", message)
     elif missing:
         results = _uniform(ids, "BLOCKED", "Missing supplied records: " + ", ".join(missing))
     elif stage not in validators:
-        results = _uniform(ids, "NOT_RUN", "Checkpoint validator is not implemented in Step 1.")
+        results = _uniform(ids, "NOT_RUN", "No validator is registered for this checkpoint.")
     else:
         results = _run_validator(validators[stage], stage, project, timeline)
 
