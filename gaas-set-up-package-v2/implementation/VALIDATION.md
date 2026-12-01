@@ -1,9 +1,10 @@
-# Step 2 validation contract
+# Validation contract
 
-Run commands from `gaas-set-up-package-v2/implementation/`. Use the local
-Python, OpenSSH and Git clients and an authorized GAAS account and repository.
-The remote probes expect a POSIX shell, `hostname -f`, Git and GNU `stat` on
-GAAS. Run from the local runtime the agent will use.
+Run commands from this setup package folder (the folder containing
+`gaas_truth_tree/`). Use the local Python, OpenSSH and Git clients and an
+authorized GAAS account and repository. The remote probes expect a POSIX
+shell, `hostname -f`, Git and GNU `stat` on GAAS. Run from the local runtime
+the agent will use.
 
 Record each JSON example as a separate file with real, approved values.
 Placeholders in these examples are illustrative. Keep secrets out of every
@@ -247,8 +248,10 @@ external state.
 
 ## Reproduce the development verification
 
+The `tests/` directory holds the development regression suite; it is not
+needed for onboarding. Run it from this package folder:
+
 ```sh
-cd gaas-set-up-package-v2/implementation
 python3 -m unittest discover -s tests -v
 ```
 

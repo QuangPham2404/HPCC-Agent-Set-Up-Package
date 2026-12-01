@@ -79,7 +79,9 @@ class SSHTest(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("git") and shutil.which("sh") and shutil.which("stat"),
                      "Real Git and a POSIX fixture shell are required")
-class ProjectFixtureTest(unittest.TestCase):
+class ProjectFixture(unittest.TestCase):
+    """Shared disposable Git/SSH fixture environment (no test methods)."""
+
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
@@ -117,7 +119,7 @@ class ProjectFixtureTest(unittest.TestCase):
                   "manifest": {"include": [self.file], "exclude": ["datasets/"]}},
             "5": {"configuration": {"installed_file": str(self.installed), "discovery": {"mode": "manual"}}},
         }
-        self.write_policy()
+        self.write_installed_from_template()
         original = git_project.remote_identity
         identity = original(self.allowed_url)
         self.start_patch(patch.object(git_project, "remote_identity",
@@ -173,9 +175,22 @@ hostname() { printf '%s\n' login.fixture.invalid; }
             encoding="utf-8",
         )
 
+    def write_installed_from_template(self):
+        """Personalize the shipped template exactly as a correct onboarding agent would."""
+        template = Path(__file__).resolve().parents[1] / instructions.FILE_NAME
+        lines = template.read_text(encoding="utf-8").splitlines()
+        start = next(i for i, line in enumerate(lines) if line == "```gaas-config")
+        close = next(i for i in range(start + 1, len(lines)) if lines[i] == "```")
+        block = json.dumps(instructions.expected_configuration(self.inputs), indent=2).splitlines()
+        self.installed.write_text("\n".join([*lines[:start + 1], *block, *lines[close:]]) + "\n",
+                                  encoding="utf-8")
+
     def assert_pass(self, module, stage):
         result = statuses(module.validate({}, self.inputs))
         self.assertEqual(result, dict.fromkeys(SUITES[stage], "PASS"), result)
+
+
+class ProjectFixtureTest(ProjectFixture):
 
     def test_git_positive_and_root_remote_mismatch(self):
         self.assert_pass(git_project, "2-3")

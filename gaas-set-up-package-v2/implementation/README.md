@@ -1,133 +1,236 @@
-# GAAS Truth Tree
+# GAAS Agent Setup Package (V2)
 
-The GAAS setup package provides a local, harness-independent Truth Tree and
-validation CLI. It uses Python 3.10 or later with the standard library.
-Live validators also need OpenSSH and Git. Development verification ran on
-Linux with Python 3.12.3 and Git 2.43.0. See the
-[validation contract](VALIDATION.md) for real checkpoint inputs and outcomes.
+A small, easy way to use AI coding and research agents (Claude Code, Codex,
+OpenCode, VS Code Copilot, terminal-based agents, and similar) with the
+**GAAS** cluster — without running the agent itself on the shared login node,
+and with **software-verified setup** instead of instructions alone.
 
-## Run from the implementation directory
+The recommended setup is:
 
-Use `python3 -m gaas_truth_tree` with your local interpreter. To use the
-development environment on Linux or macOS, create it with
-`python3 -m venv .venv` and substitute `.venv/bin/python` for `python3`.
-On Windows, create it with `py -3 -m venv .venv` and use
-`.\.venv\Scripts\python.exe`.
-
-```sh
-python3 -m gaas_truth_tree --help
-python3 -m gaas_truth_tree init demo --track A
-python3 -m gaas_truth_tree init second-project --track B
-printf '# Exploration\nLocal terminal; existing project.\n' | python3 -m gaas_truth_tree record demo 0 agent_decisions -
-python3 -m gaas_truth_tree checkpoint demo 1
-python3 -m gaas_truth_tree finalize demo
-python3 -m gaas_truth_tree --json status demo
-python3 -m gaas_truth_tree status second-project
+```text
+local agent → SSH → GAAS login node → PBS → compute nodes
 ```
 
-This example leaves out live checkpoint inputs so it can run offline.
-Checkpoint 1 and finalization each exit with `BLOCKED` (3) and record the
-reason. The first project displays Stage 0 as `RECORDED` and
-`configuration_complete` as false. The second project stays empty.
+You keep working in the tools you already know. The agent stays on **your**
+computer and only reaches GAAS over SSH when a cluster task actually requires
+it. This keeps the shared login node responsive for everyone while making
+agent-assisted work more convenient.
 
-Every command requires an explicit project ID of 1–63 lowercase ASCII letters,
-digits or hyphens, beginning with a letter or digit. Repeating `init` with the
-same project and track reopens the existing state. Use `--json` before the
-command for machine-readable output. Argument syntax errors use the standard
-usage message on stderr.
+What is new in V2: a small validation program (the *Truth Tree* software,
+Python standard library only) independently verifies each onboarding stage —
+SSH access, Git/project layout, approved file publication scope, and the
+installed project instructions — and keeps a per-project record of decisions,
+configuration, and evidence. The agent cannot mark its own work as passed;
+only the bundled software can, based on what it actually observes.
 
-| Command | Arguments |
+---
+
+## What's in this package
+
+| File | What it is for |
 | --- | --- |
-| `init` | `PROJECT --track {A,B}` |
-| `status` | `PROJECT` |
-| `record` | `PROJECT STAGE KIND FILE`, with `-` for stdin |
-| `checkpoint` | `PROJECT {1,2-3,4,5}` |
-| `finalize` | `PROJECT`, runs Stage 6 |
-| `preflight` | `PROJECT`, checks local publication scope without updating the timeline |
+| [`user_guide.md`](user_guide.md) | The manual, step-by-step setup and reference guide. Follow this yourself if you want to set everything up by hand, or if you want to see exactly what the agent-assisted setup is doing. |
+| [`gaas_agent_instructions.md`](gaas_agent_instructions.md) | Template for persistent GAAS rules. Onboarding installs and **personalizes a project-local copy** with the verified configuration. |
+| [`AGENTS.md`](AGENTS.md) | Automatic onboarding instructions. Tell a compatible local agent `SET-UP` and it will follow this file. |
+| [`SOFTWARE_REFERENCE.md`](SOFTWARE_REFERENCE.md) | Complete command, record, and status reference for the validation software. |
+| [`VALIDATION.md`](VALIDATION.md) | Exact checkpoint inputs (JSON schemas) and verified outcomes per stage. |
+| `gaas_truth_tree/` | The validation software (Python 3.10+, standard library only). |
+| `truth_trees/` | Created at runtime: per-project onboarding records. The only writable location in this package. |
+| `tests/` | Development regression tests; not needed for onboarding. |
 
-| Exit | Meaning |
-| --- | --- |
-| 0 | Successful operation or checkpoint PASS |
-| 1 | Checkpoint FAIL |
-| 2 | Usage error, invalid input or unknown project |
-| 3 | Checkpoint BLOCKED |
-| 4 | Checkpoint NOT_RUN |
-| 5 | Checkpoint ERROR, invalid stored state, busy project or filesystem error |
+`AGENTS.md` is only for the one-time setup. After that,
+`gaas_agent_instructions.md` governs how your agent uses GAAS day to day.
+The package template stays unchanged; each project gets its own reviewed,
+configured copy.
 
-## Records, history and certification
+---
 
-Runtime data lives under `truth_trees/TRUTH_TREE_<id>/` inside the implementation
-directory. Read `timeline.json`, find a stage's `documents` or a history
-entry's `path`, and open that path relative to the project tree root. Stage
-order is 0, 1, 2–3, 4, 5, 6. Each history entry represents one committed record
-or checkpoint attempt. `latest_attempt` is its one-based position in the
-history, including when the result has become stale or requires revalidation.
+## Prerequisites
 
-| Record kind | Input and provenance |
-| --- | --- |
-| `agent_decisions` | Nonempty UTF-8 Markdown, agent-reported |
-| `human_decisions` | Nonempty UTF-8 Markdown, researcher decision as reported |
-| `configuration` | Nonempty UTF-8 JSON object, supplied |
-| `manifest` | Nonempty UTF-8 JSON object, supplied at Stage 4 |
-| `validation_results` | Created by the software for checkpoint attempts |
+On your **local computer** (never on the GAAS login node):
 
-Keep credentials and other secrets out of all documents and test diagnostics.
-Use concise reports. The CLI checks JSON shape on ingestion, and the
-validators enforce the [stage-specific fields and scope](VALIDATION.md).
-Checkpoints 1–5 require stage configuration, with an additional manifest at
-Stage 4. Stage 0
-can record discovery without gating Stage 1. Reports provide context. Put
-validation-relevant values and approved scope in structured inputs.
+* Python 3.10 or later (`python3 --version`);
+* an OpenSSH client and a Git installation;
+* the coding agent of your choice, running locally.
 
-Each checkpoint requires current PASS stamps for all preceding checkpoints.
-Software selects the proposed test IDs and derives status with precedence
-`ERROR`, `FAIL`, `BLOCKED`, `NOT_RUN`, `PASS`. Missing test results are
-`NOT_RUN`. A successful Stage 6 requires all four finalization subtests and
-sets configuration complete with manual verification pending. The production
-CLI uses the bundled validators and accepts no caller-supplied results.
-Controlled tests can supply outcomes through an internal dispatch path or
-exercise the bundled validators against disposable repositories.
+Onboarding also needs an authorized GAAS account and, for the supported
+workflow, an approved shared Git repository that both your computer and GAAS
+can access by approved means. No installation step is required: the software
+runs from this folder with `python3 -m gaas_truth_tree <command>`.
 
-New structured input content stales that stage and subsequent attempted
-checkpoints. Every committed upstream retry stales later attempts, even when the
-retry passes. Identical consecutive submissions for a stage and kind are
-idempotent. Validators receive supplied structured inputs for their stage and
-earlier stages, including Stage 0. This keeps input visibility aligned with
-invalidation.
+---
 
-An unsuccessful finalization recheck marks each affected checkpoint
-`REVALIDATE` and stales attempted dependent checkpoints. The Truth Tree
-reports the earliest affected checkpoint as the next checkpoint, and the
-failed finalization attempt keeps the underlying failing subtest
-diagnostics in its linked evidence. Rerun the affected checkpoint, then the
-stale dependents, then finalization. A recheck that merely could not run
-fails finalization without invalidating the prior PASS.
+## Download only this package (without Git history)
 
-## Persistence and independent verification
+From a terminal on your **local computer**, run:
 
-Project operations acquire a nonblocking OS lock. Documents are versioned,
-hashed and written before publishing the timeline via atomic replacement. A
-pre-publication interruption leaves the last committed timeline readable.
-A temporary file or unreferenced artifact can remain after an interruption.
-A matching unreferenced artifact can be reused on retry. The loader validates
-the stored projection and all referenced files, including prior attempts.
-A missing or altered artifact produces an integrity error. These checks assume
-local storage and cooperating software users. Same-user filesystem access can
-alter both records and their integrity metadata. Native Windows and macOS
-behavior and crash durability on network filesystems remain unverified.
-History and reference verification are linear in the number and size of
-committed artifacts.
-
-Run the tests from the implementation directory.
-
-```sh
-python3 -m unittest discover -s tests -v
+```bash
+npx degit QuangPham2404/HPCC-Agent-Set-Up-Package/gaas-set-up-package-v2/implementation gaas-setup-v2
+cd gaas-setup-v2
 ```
 
-Tests use temporary project trees and cover the real CLI as well as the full
-workflow with simulated SSH and disposable Git repositories. For manual verification, run the example
-commands and compare `demo` with `second-project` in `status`. Find the report
-path in Stage 0, open it within the reported project root, and inspect the
-checkpoint and finalization events in `timeline.json`. Run the example
-checkpoint a second time to see both attempts retained. Repository ignore
-rules exclude the generated trees, virtual environment and Python cache.
+This downloads only the package folder, not the entire repository, and
+creates a plain directory **without a `.git/` folder**, so the downloaded
+package is not tied to this repository's Git history. It does not initialize
+Git in your research project either.
+
+**Requirement:** `npx` needs Node.js and npm installed locally. If they are
+not available, ask your local agent to help obtain just this folder using an
+approved download method, without copying the repository's `.git/` metadata.
+
+---
+
+## One local tool, multiple research projects
+
+Keep the downloaded package in any convenient **local** directory (for
+example `~/Downloads/gaas-setup-v2/`), **separate from** your research
+projects. It is a reusable **onboarding tool**, not a project template or the
+place to store your research code.
+
+```text
+Local computer
+├── gaas-setup-v2/            # reusable tool, downloaded once
+├── research-project-A/       # separate project, configured as needed
+└── research-project-B/       # another project, same setup tool
+```
+
+**Reusable package invariant:** every file in the package remains unchanged
+during onboarding, with one designated exception — the validation software
+writes per-project onboarding records under `truth_trees/`, and only through
+its own commands. You can inspect those records (they are plain JSON and
+Markdown), but neither you nor the agent should edit them by hand. Never
+store project-specific paths, credentials, Git remotes, logs, generated
+files, or setup state anywhere else in the package. The agent adds approved
+configuration to the **target project** or an explicitly approved user
+configuration location instead.
+
+You can run `SET-UP` again for another project without downloading the
+package again; each project gets its own record under `truth_trees/`.
+
+---
+
+## Supported project scenarios
+
+| Scenario | Supported? |
+| --- | --- |
+| **Track A** — new project, or existing local project without Git | Yes |
+| **Track B** — existing Git project | Yes |
+| Synchronization through an approved shared Git remote | Yes (the supported method) |
+| **Track C** — project exists only on GAAS | Not in V2 (blocked; the older V1 package retains guidance) |
+| Direct file transfer / `rsync`/`scp` synchronization, or private remotes GAAS cannot access by approved means | Not in V2 (blocked, to avoid credential workarounds) |
+| Running the agent, an agent server, or VS Code Remote-SSH on the GAAS login node | Never |
+
+If your project falls outside the supported scope, the agent will stop and
+explain the blocker rather than improvise. Ask your cluster administrators
+about an approved path.
+
+---
+
+## Starting `SET-UP` with a local coding agent
+
+1. Download the package (above) and open its folder with your **local** AI
+   agent — the same runtime that will later work on your research project.
+2. Make sure the agent can read `AGENTS.md`.
+3. Tell the agent:
+
+   **`SET-UP`**
+
+4. Answer the agent's questions. These are not a fixed questionnaire; the
+   agent asks only what it needs, such as:
+   * your GAAS account and login details;
+   * your existing SSH setup (if any);
+   * where your project currently lives and whether it uses Git;
+   * which files and folders belong to the project, and whether large
+     datasets or results should stay only on GAAS;
+   * your preferred agent or editor.
+5. At the project stage, confirm the **local and GAAS project paths** and
+   authorize the specific inspections or **additive** changes the agent
+   needs. Confirmation is not blanket permission to commit, push, delete, or
+   overwrite files.
+6. Approve the proposed file manifest before anything is published, and
+   review the personalized `gaas_agent_instructions.md` installed into your
+   project.
+
+During onboarding the agent works stage by stage (SSH → Git and project →
+file review and synchronization → persistent instructions → finalization),
+recording your decisions and invoking the validation software at each
+checkpoint. You can follow along with:
+
+```bash
+python3 -m gaas_truth_tree status my-project
+```
+
+or do the same setup manually by following `user_guide.md`.
+
+---
+
+## Your participation and authorization
+
+Some things always remain yours; the agent never takes them over:
+
+* **Credentials:** passwords, MFA codes, host-key acceptance, SSH private
+  keys, and Git-host logins. The agent never collects, stores, or automates
+  them.
+* **Approvals:** inspecting project locations, any additive change there,
+  the published file list (every commit and push), GAAS working-copy
+  updates, and replacing any existing file.
+* **Manual verification:** the final smoke tests in `user_guide.md`
+  Section 7, including a small scheduled PBS job.
+
+The validation software enforces its own side: only its checkpoint results
+can mark a stage as passed, and it refuses to finalize while any stage is
+missing, failed, or stale.
+
+---
+
+## Configuration handoff and the Truth Tree
+
+When all stages pass, the software reports **"Configuration complete; manual
+verification pending."** The agent then summarizes what was configured, what
+was reused, and what remains unverified, and directs you to the manual tests
+in `user_guide.md` Section 7. Configuration completion is deliberately
+distinguished from manual verification — a passing checkpoint suite does not
+claim your PBS job, data exclusions, or agent location were tested by a human.
+
+Everything the onboarding produced is recorded in the project's **Truth
+Tree** at `truth_trees/TRUTH_TREE_<project-id>/` inside this package:
+`timeline.json` (the stage stamps and history) plus linked decision reports,
+recorded configuration, and validation evidence. Open `timeline.json` to find
+the document paths. The records stay available for later review or for
+resuming an interrupted onboarding with the same project ID.
+
+If a later finalization recheck finds that something drifted (for example the
+GAAS copy no longer matches), the affected checkpoint is flagged for
+revalidation and the record shows exactly which subtests failed.
+
+---
+
+## After setup: ordinary research work
+
+Complete **Section 7 — Test the Setup** in `user_guide.md` before relying on
+the workflow. Then close this package's workspace and open **your local
+research project** in your preferred editor or agent.
+
+From that point on, the installed `gaas_agent_instructions.md` governs
+day-to-day GAAS operations: SSH usage, shared-Git synchronization
+(fast-forward only on GAAS), PBS job submission and monitoring, and the
+cluster usage rules. **Ordinary research work does not require this package
+or its validation commands.** Keep the unchanged package in its local folder
+for onboarding another project, or for rerunning onboarding if the project's
+connection, authorized paths, remote, or branch change significantly.
+
+You should not normally need to run your coding agent directly on the GAAS
+login node.
+
+---
+
+## Scope / proof of concept
+
+This is an initial workflow to make agent-assisted GAAS usage easier and more
+suitable for a shared HPC environment.
+
+The instruction files and validation software provide a recommended workflow,
+behavioral guidance, and deterministic setup verification; they are **not** a
+security sandbox and do not technically enforce every cluster policy. More
+advanced technical controls (such as agent sandboxing or centrally managed
+onboarding) may be added separately in the future.

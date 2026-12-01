@@ -4,9 +4,9 @@
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Targeted refinement after Steps 1–2 complete — finalization failure propagation and PBS decoupling implemented; awaiting independent review before Step 3.
+**Current step:** Step 3 — agent instruction upgrade complete. Awaiting independent review and human acceptance before Step 4.
 
-**Product status:** Local Truth Tree and five validation suites available for review. Researcher deployment remains pending.
+**Product status:** Integrated runtime onboarding package (software + instructions) under `implementation/`, accepted software baseline 46 tests.
 
 [Design entry point](design/README.md) · [Development plan](design/09_DEVELOPMENT_PLAN.md) · [Decision register](design/12_DECISION_REGISTER.md)
 
@@ -21,7 +21,7 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Step 1 — Truth Tree and CLI | COMPLETE | 19 development tests passed. Independent review and acceptance confirmed by the researcher. |
 | Step 2 — Validation software | COMPLETE | All 22 runtime checks integrated. 33 tests passed in standard and optimized runs. Live infrastructure verification remains pending. |
 | Targeted refinement (Steps 1–2) | COMPLETE | Finalization failure propagation and PBS decoupling implemented; 37 tests passed per run. Awaiting independent review. |
-| Step 3 — Agent instruction upgrade | NOT STARTED | Depends on working software interface, validators and refinement review |
+| Step 3 — Agent instruction upgrade | COMPLETE | Runtime package: AGENTS.md, user_guide.md, README.md, gaas_agent_instructions.md, SOFTWARE_REFERENCE.md integrated with the CLI; 46 tests pass per run. Independent review pending. |
 | Step 4 — Integration and development verification | NOT STARTED | Depends on Steps 1–3 |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
 | Distribution/deployment | DEFERRED | Evaluate after development and testing |
@@ -54,13 +54,15 @@ Acceptance: a developer can exercise the project Truth Tree lifecycle through th
 
 Acceptance: manually invoked checkpoints independently produce accurate results, preserve evidence, update state and refuse invalid certification.
 
-### Step 3 — Agent instruction upgrade (NOT STARTED)
+### Step 3 — Agent instruction upgrade (COMPLETE)
 
-- [ ] Inspect V1 and create V2 copies/organization without changing V1.
-- [ ] Upgrade onboarding AGENTS.md, stage instructions and context retrieval/reporting.
-- [ ] Upgrade researcher README and user guide.
-- [ ] Upgrade persistent project policy template and structured configuration.
-- [ ] Verify instructions match implemented CLI, checkpoint contracts and safety boundaries.
+- [x] 3.1 Record the Step 3 implementation plan; inspect V1 files and software interfaces.
+- [x] 3.2 Create the V2 persistent project policy template `gaas_agent_instructions.md` (linter-compatible gaas-config block, canonical policy block, V1 operational guidance, discovery fallback).
+- [x] 3.3 Create the V2 `user_guide.md` (manual procedures for Tracks A/B, manifest/preflight/checkpoint integration, manual verification; Track C and alternative sync marked unsupported).
+- [x] 3.4 Create the V2 onboarding orchestrator `AGENTS.md` (SET-UP trigger, Truth Tree init/resumption, stages 0–6, software-managed reporting and checkpoints, authorization boundaries, safe stopping).
+- [x] 3.5 Create the researcher entry point `README.md` and relocate the existing software documentation into `SOFTWARE_REFERENCE.md`; adjust `VALIDATION.md` framing.
+- [x] 3.6 Add targeted automated integration checks (template linter compatibility with a representative personalized fixture, template policy/config contract, CLI example parseability, runtime-package self-containment) and run the full regression suite.
+- [x] 3.7 Consolidated instruction-contract review; update documentation and progress; push.
 
 Acceptance: instructions integrate actual software interfaces while retaining continuous, adaptive agent execution.
 
@@ -95,25 +97,43 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Truth Tree fixture and CLI integration | PASS | Fixture completion and failed rechecks. Production CLI returned NOT_RUN/BLOCKED and rejected result injection. |
 | Step 2 validators and CLI | PASS | 14 new tests cover all suites, actual Git using disposable local repositories, mock SSH/GAAS, static linting and production dispatch |
 | Refinement regressions (finalization propagation, PBS decoupling) | PASS | 4 new Truth Tree tests plus extended validator/CLI cases; 37 total per run |
+| Step 3 instruction-contract checks | PASS | 9 new tests: template policy/config/marker contract, personalized template passes INST-01–05 (validator and production CLI dispatch), document self-containment, documented CLI examples parse against the real parser; 46 total per run |
 | Live GAAS and network Git | NOT RUN | Development used authorized local fixtures. No live GAAS, production network repository or PBS job was used. |
-| V2 agent onboarding smoke tests | NOT RUN | No integrated product |
+| V2 agent onboarding smoke tests | NOT RUN | Step 4; instruction-contract checks are not agent-driven onboarding tests |
 | V2 extensive cross-harness/platform tests | NOT RUN | Deferred until Phase 2 |
 
 V1's initial pilot is prior evidence, not a V2 test result.
 
 ## 5. Open implementation decisions and blockers
 
-Step 1 review is complete. The targeted refinement cycle is implemented; combined independent review is pending before Step 3. No open implementation blocker.
+Steps 1–3 are implemented. Step 3 awaits independent review and human acceptance before Step 4. No open implementation blocker; no software change was required for the instruction integration.
 
 | Topic | Resolve during |
 |---|---|
-| Finalization failure propagation and PBS decoupling (DEC-027, DEC-028) | Independent review before Step 3 |
-| Instruction discovery and integration with actual CLI | Step 3 |
+| Step 3 instruction upgrade (acceptance) | Independent review before Step 4 |
 | Packaging, supported runtime matrix and deployment | Later, guided by tests |
 
 Keep decisions consistent with the [design decision register](design/12_DECISION_REGISTER.md). Record actual blockers when discovered; do not invent them in advance.
 
 ## 6. Chronological development log
+
+### 2026-12-01 — Step 3 opened: plan and inspection
+- Status: in progress.
+- Changes / files: recorded the Step 3 plan in the checklist above.
+- Decisions or deviations: Steps 1–2 and both refinements are accepted (37-test baseline). The runtime onboarding package will be the `implementation/` directory itself: four researcher/agent-facing Markdown documents (`README.md`, `AGENTS.md`, `user_guide.md`, `gaas_agent_instructions.md`) plus the existing `gaas_truth_tree/` software, `VALIDATION.md` (exact checkpoint schemas) and a new `SOFTWARE_REFERENCE.md` relocating the current development README's CLI/storage documentation. Exact field schemas stay solely in `VALIDATION.md`, CLI mechanics solely in `SOFTWARE_REFERENCE.md`, and stage procedures solely in `user_guide.md`; the other documents reference them to prevent drift. V1 remains unchanged and is the content foundation. The V1 location/permission checkpoint is retained inside Stage 2–3. Automated checks will lint a personalized template fixture through the real INST validator and dispatch, parse every documented CLI example with the real argparse parser, and verify package self-containment of runtime document links.
+- Tests run and observed results: none yet this step.
+- Blockers / limitations: none.
+- Next action: 3.2, the persistent policy template.
+
+### 2026-12-01 — Steps 3.2–3.7: runtime onboarding package
+- Status: complete; independent review and human acceptance pending before Step 4.
+- Changes / files: new `implementation/AGENTS.md` (onboarding orchestrator: SET-UP trigger, project init/resumption, stages 0–6, progressive retrieval, software-managed records/checkpoints, authorization boundaries, safe stopping), `implementation/user_guide.md` (manual procedures, Tracks A/B, manifest/preflight/checkpoint integration, manual verification), `implementation/gaas_agent_instructions.md` (persistent template), `implementation/SOFTWARE_REFERENCE.md` (relocated CLI/records/persistence documentation; the former development README content), rewritten researcher-facing `implementation/README.md`; `VALIDATION.md` reframed as the runtime validation contract; new `tests/test_instructions.py`; `tests/test_validators.py` fixture refactor (shared `ProjectFixture` base; the fixture now installs a personalized copy of the shipped template, so the entire production CLI dispatch flow runs against the real template).
+- Decisions or deviations: document responsibilities are strictly split to prevent drift — exact schemas only in `VALIDATION.md`, CLI mechanics only in `SOFTWARE_REFERENCE.md`, stage procedures only in `user_guide.md`, orchestration in `AGENTS.md`, permanent rules in the template; all others cross-reference. The template ships deliberately unpersonalized (placeholder values the linter detects) with the manual-read discovery marker and optional PBS context keys documented but omitted. The V1 location/permission checkpoint is preserved inside Stage 2–3; V1 SSH/Git-credential/PBS/login-node safeguards are retained in template and guide. Track C and alternative synchronization are explicitly unsupported and stop onboarding with a pointer to the retained V1 package. The reusable-package invariant is updated: product files stay read-only while `truth_trees/` is software-writable. No software change was needed; no genuine integration blocker arose.
+- Tests run and observed results: from `implementation/`, `python3 -m unittest discover -s tests -q` and `python3 -O -m unittest discover -s tests -q` (Linux, Python 3.12.3, Git 2.43.0) each passed all 46 tests (37 regression + 9 new instruction-contract tests). New coverage: canonical policy block verbatim in the template; template config block has exactly the linter's 14 fields with placeholders detected; personalized template passes INST-01–05 through the validator and through the real CLI dispatch (Stage 5 checkpoint PASS); runtime documents exist, all relative links resolve inside the package (the installed template links nothing); every documented `python3 -m gaas_truth_tree …` example parses against the real argparse parser.
+- Consolidated instruction-contract review (manual): CLI commands and JSON schemas match the implemented validators; stage order, prerequisites and recovery (STALE/REVALIDATE/next_checkpoint) match `model.py`; Truth Tree interaction and progressive retrieval match the storage layout; template satisfies INST-01–05 via the personalized fixture; V1 safety rules preserved (credentials, host keys, non-invasive setup, tracked-data stop, login-node/PBS rules, VS Code locality); no contradictory or outdated requirements found (Track C/rsync/Case references appear only as unsupported-scope statements; PBS path fields appear only as optional context); runtime package is self-contained (no links to `design/`, `PROGRESS.md` or V1).
+- Evidence (commit/report links): this entry; runtime documents under `implementation/`.
+- Blockers / limitations: verification is instruction-contract only — no agent-driven onboarding session was executed (Step 4 smoke tests and Phase 2). The personalization fixture derives values from `expected_configuration`, simulating a correct agent rather than testing one. The documented `npx degit` download path and native Windows/macOS remain unexercised. Unsupported Track C refers researchers to the preserved V1 package. The runtime package still contains `tests/` (development regressions); final packaging/distribution remains deferred.
+- Next action: independent review and human acceptance of Step 3, then Step 4 (integration and development verification).
 
 ### 2026-12-01 — V2 design baseline established
 - Completed the architectural discussion: adaptive and accurate software harness, continuous local agent, harness independence, CLI/local VS Code, Tracks A/B with shared Git, outcome-based stage validation, Truth Tree.
