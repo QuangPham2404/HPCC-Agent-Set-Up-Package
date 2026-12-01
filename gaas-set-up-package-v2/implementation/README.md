@@ -160,7 +160,10 @@ checkpoint. You can follow along with:
 python3 -m gaas_truth_tree status my-project
 ```
 
-or do the same setup manually by following `user_guide.md`.
+or keep a read-only visual dashboard of every project record open while the
+agent works (`python3 -m gaas_truth_tree.dashboard`; see
+[SOFTWARE_REFERENCE.md](SOFTWARE_REFERENCE.md)), or do the same setup
+manually by following `user_guide.md`.
 
 ---
 
@@ -196,8 +199,10 @@ Everything the onboarding produced is recorded in the project's **Truth
 Tree** at `truth_trees/TRUTH_TREE_<project-id>/` inside this package:
 `timeline.json` (the stage stamps and history) plus linked decision reports,
 recorded configuration, and validation evidence. Open `timeline.json` to find
-the document paths. The records stay available for later review or for
-resuming an interrupted onboarding with the same project ID.
+the document paths, or view any project in the read-only dashboard
+(`python3 -m gaas_truth_tree.dashboard`). The records stay available for
+later review or for resuming an interrupted onboarding with the same project
+ID.
 
 If a later finalization recheck finds that something drifted (for example the
 GAAS copy no longer matches), the affected checkpoint is flagged for

@@ -125,6 +125,34 @@ behavior and crash durability on network filesystems remain unverified.
 History and reference verification are linear in the number and size of
 committed artifacts.
 
+## Optional dashboard
+
+A read-only, localhost web dashboard can visually inspect Truth Tree projects
+while onboarding runs. Start it from this package folder:
+
+```sh
+python3 -m gaas_truth_tree.dashboard
+```
+
+The server binds to 127.0.0.1 only, prints its URL (by default
+`http://127.0.0.1:8765/`) and opens the browser. Use `--port PORT` to
+choose another port and `--no-open` to skip opening a browser. Press Ctrl+C
+to stop.
+
+The page lists every project under `truth_trees/`, shows the overall
+configuration status, stage progression and the next checkpoint, per-subtest
+results and diagnostics, and the full attempt history including failures,
+retries, staleness and revalidation events. Linked decision reports,
+configuration and validation evidence open in a side viewer. The view
+refreshes automatically every few seconds (with a manual refresh and toggle),
+so it can stay open during an active onboarding session.
+
+The dashboard is optional and independent of onboarding: it only reads
+records through the same locking, integrity-checked storage interface as the
+CLI, never writes project data, and offers no checkpoint controls. A project
+record being written concurrently appears as temporarily busy and is retried
+automatically; missing or invalid records are reported per project.
+
 ## Development tests
 
 The `tests/` directory contains the development regression suite; it is not

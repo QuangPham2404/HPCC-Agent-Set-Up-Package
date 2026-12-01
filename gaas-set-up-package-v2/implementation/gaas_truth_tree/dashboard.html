@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAAS Truth Tree Dashboard</title>
+<style>
+:root {
+  --bg: #f4f5f7; --card: #ffffff; --line: #e3e6ea; --ink: #1f2933;
+  --dim: #616e7c; --accent: #1f6feb; --mono: ui-monospace, SFMono-Regular,
+  Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header.top { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px;
+  align-items: center; padding: 10px 18px; background: var(--card);
+  border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header.top h1 { font-size: 17px; margin: 0 8px 0 0; font-weight: 650; }
+header.top .readonly { font-size: 11px; font-weight: 600; letter-spacing: .04em;
+  color: var(--dim); border: 1px solid var(--line); border-radius: 999px;
+  padding: 1px 8px; }
+select, button { font: inherit; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--card); color: var(--ink); padding: 5px 10px; }
+select { min-width: 180px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: #c6ccd4; }
+label.auto { display: inline-flex; gap: 6px; align-items: center;
+  color: var(--dim); font-size: 14px; user-select: none; }
+#updated { margin-left: auto; color: var(--dim); font-size: 12.5px; }
+#banner { margin: 12px 18px 0; padding: 9px 14px; border-radius: 8px;
+  font-size: 14px; border: 1px solid transparent; }
+#banner.warn { background: #fff7e6; border-color: #f3d9a4; color: #7a4b00; }
+#banner.error { background: #fdecec; border-color: #f2b8b5; color: #8a1f1b; }
+#banner.info { background: #eaf1ff; border-color: #bcd3f8; color: #1d4ed8; }
+main { padding: 14px 18px 40px; max-width: 1060px; margin: 0 auto; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--dim); margin: 26px 0 10px; }
+#overview { display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; padding: 12px 15px; }
+.card .label { font-size: 11.5px; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--dim); }
+.card .value { font-size: 17px; font-weight: 650; margin-top: 2px;
+  overflow-wrap: anywhere; }
+.card .sub { color: var(--dim); font-size: 13px; margin-top: 2px;
+  overflow-wrap: anywhere; }
+.stage { border-left: 4px solid var(--line); }
+.stage.revalidate { border-left-color: #ea580c; }
+.stage.fail, .stage.error { border-left-color: #dc2626; }
+.stage.stale, .stage.blocked { border-left-color: #d97706; }
+.stage.pass { border-left-color: #16a34a; }
+.stage-head { display: flex; gap: 10px; align-items: baseline;
+  flex-wrap: wrap; }
+.stage-head .title { font-weight: 650; }
+.stage-head .name { color: var(--dim); }
+.stage-head .when { margin-left: auto; color: var(--dim); font-size: 12.5px; }
+.message { color: var(--dim); margin: 3px 0 0; overflow-wrap: anywhere; }
+.tests { margin-top: 8px; display: grid; gap: 4px; }
+.test { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; }
+.test .id { font-family: var(--mono); font-size: 12.5px; min-width: 74px; }
+.test .msg { color: var(--dim); overflow-wrap: anywhere; }
+.docs { margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: #fafbfc; border-radius: 999px;
+  padding: 2px 10px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip .kind { font-weight: 600; }
+.chip .origin { color: var(--dim); }
+.badge { display: inline-block; border-radius: 999px; padding: 1px 9px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; }
+.badge.PASS { background: #dcfce7; color: #166534; }
+.badge.FAIL { background: #fee2e2; color: #991b1b; }
+.badge.ERROR { background: #ede9fe; color: #5b21b6; }
+.badge.BLOCKED, .badge.STALE { background: #fef3c7; color: #92400e; }
+.badge.NOT_RUN, .badge.PENDING { background: #eef0f3; color: #4b5563; }
+.badge.RECORDED { background: #dbeafe; color: #1e40af; }
+.badge.REVALIDATE { background: #ffedd5; color: #9a3412; }
+.badge.RECORD { background: #e8edf3; color: #3d4c5c; }
+.badge.ATTEMPT { background: #e2e8f0; color: #293c54; }
+.event { display: flex; gap: 10px; align-items: baseline; padding: 7px 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 9px;
+  margin-bottom: 7px; flex-wrap: wrap; }
+.event .rev { font-family: var(--mono); font-size: 12px; color: var(--dim);
+  min-width: 38px; }
+.event .what { color: var(--dim); font-size: 13.5px; }
+.event .what b { color: var(--ink); }
+.event .msg { color: var(--dim); font-size: 13px; flex-basis: 100%;
+  margin: 0; overflow-wrap: anywhere; }
+.event .when { margin-left: auto; color: var(--dim); font-size: 12px; }
+.subtests { flex-basis: 100%; font-family: var(--mono); font-size: 12px;
+  color: var(--dim); overflow-wrap: anywhere; }
+.revalidation { flex-basis: 100%; margin-top: 4px; padding: 6px 10px;
+  background: #fff7ed; border: 1px solid #fed7aa; border-radius: 7px;
+  font-size: 13px; color: #9a3412; overflow-wrap: anywhere; }
+.empty { color: var(--dim); padding: 30px 0; text-align: center; }
+#viewer { position: fixed; inset: 0; background: rgba(15, 23, 32, .45);
+  display: flex; justify-content: flex-end; z-index: 10; }
+#viewer .panel { background: var(--card); width: min(720px, 92vw); height: 100%;
+  display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0,0,0,.18); }
+#viewer .panel header { display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid var(--line); }
+#viewer .panel header .path { font-family: var(--mono); font-size: 12.5px;
+  overflow-wrap: anywhere; }
+#viewer pre { margin: 0; padding: 16px; overflow: auto; flex: 1;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.55;
+  white-space: pre-wrap; }
+footer { text-align: center; color: var(--dim); font-size: 12.5px;
+  padding: 18px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>GAAS Truth Tree</h1>
+  <span class="readonly">READ-ONLY</span>
+  <select id="project" aria-label="Project"></select>
+  <button id="refresh">Refresh</button>
+  <label class="auto"><input type="checkbox" id="auto" checked> Auto-refresh</label>
+  <span id="updated"></span>
+</header>
+<div id="banner" hidden></div>
+<main>
+  <section id="overview" aria-label="Overview"></section>
+  <h2>Stages</h2>
+  <div id="stages"></div>
+  <h2>History (newest first)</h2>
+  <div id="history"></div>
+</main>
+<div id="viewer" hidden>
+  <div class="panel" role="dialog" aria-label="Document viewer">
+    <header>
+      <span class="path" id="viewer-title"></span>
+      <button id="viewer-close" style="margin-left:auto">Close</button>
+    </header>
+    <pre id="viewer-content"></pre>
+  </div>
+</div>
+<footer>Read-only localhost view of <code>truth_trees/</code> &mdash; records change
+only through the <code>gaas_truth_tree</code> CLI.</footer>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const POLL_MS = 3000;
+let selected = null;
+let timer = null;
+let currentList = [];
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g,
+    (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+}
+
+function when(timestamp) {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? escapeHTML(timestamp)
+    : `<span title="${escapeHTML(timestamp)}">${date.toLocaleString()}</span>`;
+}
+
+async function api(url) {
+  const response = await fetch(url, {cache: "no-store"});
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(body.error || `HTTP ${response.status}`);
+    error.status = response.status;
+    error.body = body;
+    throw error;
+  }
+  return body;
+}
+
+function banner(kind, text) {
+  const node = $("banner");
+  if (!kind) { node.hidden = true; node.textContent = ""; return; }
+  node.hidden = false;
+  node.className = kind;
+  node.textContent = text;
+}
+
+function renderOverview(timeline) {
+  const project = timeline.project;
+  const complete = timeline.configuration_complete;
+  const next = timeline.next_checkpoint;
+  const stageName = next === null ? "None — complete"
+    : (timeline.stages.find((s) => s.stage === next) || {}).name || next;
+  $("overview").innerHTML = `
+    <div class="card"><div class="label">Project</div>
+      <div class="value">${escapeHTML(project.id)}</div>
+      <div class="sub">Track ${escapeHTML(project.track)} · created ${when(project.created_at)}</div></div>
+    <div class="card"><div class="label">Configuration</div>
+      <div class="value">${complete ? "Complete" : "Incomplete"}</div>
+      <div class="sub">Manual verification: ${escapeHTML(timeline.manual_verification)}</div></div>
+    <div class="card"><div class="label">Next checkpoint</div>
+      <div class="value">${next === null ? "—" : "Stage " + escapeHTML(next)}</div>
+      <div class="sub">${escapeHTML(stageName)}</div></div>`;
+}
+
+function documentChip(projectId, kind, reference) {
+  return `<button class="chip" data-project="${escapeHTML(projectId)}"
+    data-path="${escapeHTML(reference.path)}" title="${escapeHTML(reference.path)}">
+    <span class="kind">${escapeHTML(kind)}</span>
+    <span class="origin">(${escapeHTML(reference.origin)})</span></button>`;
+}
+
+function renderStages(timeline) {
+  $("stages").innerHTML = timeline.stages.map((stamp) => `
+    <div class="card stage ${stamp.status.toLowerCase()}">
+      <div class="stage-head">
+        <span class="badge ${stamp.status}">${stamp.status}</span>
+        <span class="title">Stage ${escapeHTML(stamp.stage)}</span>
+        <span class="name">${escapeHTML(stamp.name)}</span>
+        <span class="when">${stamp.latest_attempt ? "attempt #" + stamp.latest_attempt + " · " : ""}${when(stamp.timestamp)}</span>
+      </div>
+      <p class="message">${escapeHTML(stamp.message)}</p>
+      ${stamp.tests.length ? `<div class="tests">${stamp.tests.map((test) => `
+        <div class="test"><span class="id">${escapeHTML(test.id)}</span>
+          <span class="badge ${test.status}">${test.status}</span>
+          <span class="msg">${escapeHTML(test.message)}</span></div>`).join("")}
+      </div>` : ""}
+      ${Object.keys(stamp.documents).length ? `<div class="docs">
+        ${Object.entries(stamp.documents)
+          .map(([kind, reference]) => documentChip(timeline.project.id, kind, reference))
+          .join("")}</div>` : ""}
+    </div>`).join("");
+}
+
+function renderHistory(timeline) {
+  const history = [...timeline.history].reverse();
+  $("history").innerHTML = history.map((event, index) => {
+    const revision = timeline.history.length - index;
+    const action = event.action === "record" ? "RECORD" : "ATTEMPT";
+    const status = event.status ? `<span class="badge ${event.status}">${event.status}</span>` : "";
+    const origin = event.origin ? ` · ${escapeHTML(event.origin)}` : "";
+    const tests = event.tests ? `<div class="subtests">${event.tests
+      .map((test) => `${escapeHTML(test.id)}=${test.status}`).join("  ")}</div>` : "";
+    const revalidation = event.revalidation ? `<div class="revalidation">
+      Requires revalidation: ${event.revalidation
+        .map((entry) => `Stage ${escapeHTML(entry.stage)} (${escapeHTML(entry.test)}; failing ${entry.failing_tests.map(escapeHTML).join(", ")})`)
+        .join(" · ")}</div>` : "";
+    const message = event.message ? `<p class="msg">${escapeHTML(event.message)}</p>` : "";
+    return `<div class="event">
+      <span class="rev">#${revision}</span>
+      <span class="badge ${action}">${action}</span>
+      <span class="what"><b>Stage ${escapeHTML(event.stage)}</b> · ${escapeHTML(event.kind)}${origin}</span>
+      ${status}
+      <span class="when">${when(event.timestamp)}</span>
+      ${message}${tests}${revalidation}
+      <button class="chip" data-project="${escapeHTML(timeline.project.id)}"
+        data-path="${escapeHTML(event.path)}" title="${escapeHTML(event.path)}">
+        <span class="kind">document</span></button>
+    </div>`;
+  }).join("");
+}
+
+function renderOptions() {
+  const select = $("project");
+  const previous = selected;
+  select.innerHTML = currentList.map((entry) => {
+    const label = entry.available
+      ? `${entry.id} (track ${entry.track}${entry.configuration_complete ? ", complete" : ""})`
+      : `${entry.id} (unavailable)`;
+    return `<option value="${escapeHTML(entry.id)}">${escapeHTML(label)}</option>`;
+  }).join("") || `<option value="">No projects yet</option>`;
+  const ids = currentList.map((entry) => entry.id);
+  selected = previous !== null && ids.includes(previous) ? previous
+    : (currentList.find((entry) => entry.available) || currentList[0] || {id: null}).id;
+  select.value = selected ?? "";
+}
+
+function renderUnavailable(summary) {
+  $("overview").innerHTML = "";
+  $("stages").innerHTML = "";
+  $("history").innerHTML = "";
+  if (summary) {
+    banner(summary.busy ? "warn" : "error",
+      `Project "${summary.id}" is ${summary.busy ? "temporarily unavailable" : "not loadable"}: ${summary.error}`);
+  } else {
+    banner("info", "No Truth Tree projects yet. Run SET-UP or init a project first.");
+  }
+}
+
+async function tick() {
+  try {
+    const payload = await api("/api/projects");
+    currentList = payload.projects;
+    renderOptions();
+    if (selected === null) { renderUnavailable(null); return; }
+    const timeline = await api("/api/project/" + encodeURIComponent(selected));
+    banner(null);
+    renderOverview(timeline);
+    renderStages(timeline);
+    renderHistory(timeline);
+  } catch (error) {
+    if (error.status === 503) {
+      banner("warn", `Project record is busy (an onboarding operation is active). Retrying automatically… (${error.message})`);
+    } else if (error.status === 404) {
+      banner("error", `Project not found: ${error.message}`);
+      selected = null;
+    } else {
+      banner("error", `Could not load project record: ${error.message}`);
+    }
+  } finally {
+    $("updated").textContent = "Updated " + new Date().toLocaleTimeString();
+  }
+}
+
+async function openViewer(projectId, path) {
+  $("viewer-title").textContent = path;
+  $("viewer-content").textContent = "Loading…";
+  $("viewer").hidden = false;
+  try {
+    const response = await fetch(
+      `/api/project/${encodeURIComponent(projectId)}/document?path=${encodeURIComponent(path)}`,
+      {cache: "no-store"});
+    const text = await response.text();
+    if (!response.ok) {
+      const body = JSON.parse(text || "{}");
+      throw new Error(body.error || `HTTP ${response.status}`);
+    }
+    if (path.endsWith(".json")) {
+      try { $("viewer-content").textContent = JSON.stringify(JSON.parse(text), null, 2); return; }
+      catch (error) { /* Fall through to raw text. */ }
+    }
+    $("viewer-content").textContent = text;
+  } catch (error) {
+    $("viewer-content").textContent = `Could not load document: ${error.message}`;
+  }
+}
+
+function schedule() {
+  if (timer) { clearInterval(timer); timer = null; }
+  if ($("auto").checked) {
+    timer = setInterval(() => { if (document.visibilityState === "visible") tick(); }, POLL_MS);
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const chip = event.target.closest("button.chip[data-path]");
+  if (chip) openViewer(chip.dataset.project, chip.dataset.path);
+});
+$("viewer-close").addEventListener("click", () => { $("viewer").hidden = true; });
+$("viewer").addEventListener("click", (event) => {
+  if (event.target === $("viewer")) $("viewer").hidden = true;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") $("viewer").hidden = true;
+});
+$("project").addEventListener("change", (event) => { selected = event.target.value; tick(); });
+$("refresh").addEventListener("click", tick);
+$("auto").addEventListener("change", schedule);
+schedule();
+tick();
+</script>
+</body>
+</html>

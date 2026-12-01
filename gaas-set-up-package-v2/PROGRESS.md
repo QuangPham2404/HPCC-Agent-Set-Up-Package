@@ -4,9 +4,9 @@
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Post-Step 3 targeted instruction refinements complete (preflight sequencing, authorized GAAS paths). Awaiting independent review before Step 4.
+**Current step:** Pre-Step 4 addition — local Truth Tree dashboard complete (read-only, localhost). Awaiting independent review before Step 4.
 
-**Product status:** Integrated runtime onboarding package (software + instructions) under `implementation/`, accepted software baseline 46 tests.
+**Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 55-test baseline.
 
 [Design entry point](design/README.md) · [Development plan](design/09_DEVELOPMENT_PLAN.md) · [Decision register](design/12_DECISION_REGISTER.md)
 
@@ -23,6 +23,7 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Targeted refinement (Steps 1–2) | COMPLETE | Finalization failure propagation and PBS decoupling implemented; 37 tests passed per run. Awaiting independent review. |
 | Step 3 — Agent instruction upgrade | COMPLETE | Runtime package: AGENTS.md, user_guide.md, README.md, gaas_agent_instructions.md, SOFTWARE_REFERENCE.md integrated with the CLI; 46 tests pass per run. Independent review pending. |
 | Instruction refinements (post-Step 3) | COMPLETE | Preflight sequencing corrected to stage → preflight → authorize → commit → recheck → push; authorized GAAS paths clarified (no implicit home-directory scope). Documentation-only; 46 tests still pass. |
+| Local Truth Tree dashboard | COMPLETE | Read-only localhost web dashboard (`python3 -m gaas_truth_tree.dashboard`); 55 tests pass per run. Independent review pending. |
 | Step 4 — Integration and development verification | NOT STARTED | Depends on Steps 1–3 |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
 | Distribution/deployment | DEFERRED | Evaluate after development and testing |
@@ -100,6 +101,7 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Refinement regressions (finalization propagation, PBS decoupling) | PASS | 4 new Truth Tree tests plus extended validator/CLI cases; 37 total per run |
 | Step 3 instruction-contract checks | PASS | 9 new tests: template policy/config/marker contract, personalized template passes INST-01–05 (validator and production CLI dispatch), document self-containment, documented CLI examples parse against the real parser; 46 total per run |
 | Post-Step 3 instruction refinements | PASS | Documentation-only changes; full 46-test suite rerun unchanged and passing in both modes |
+| Truth Tree dashboard | PASS | 9 new tests: real HTTP server against successful/failed/stale/revalidation fixtures plus busy, corrupt and missing records; documents served only when recorded; byte-level proof that requests never modify records; live smoke of the launch procedure confirmed localhost-only binding |
 | Live GAAS and network Git | NOT RUN | Development used authorized local fixtures. No live GAAS, production network repository or PBS job was used. |
 | V2 agent onboarding smoke tests | NOT RUN | Step 4; instruction-contract checks are not agent-driven onboarding tests |
 | V2 extensive cross-harness/platform tests | NOT RUN | Deferred until Phase 2 |
@@ -108,17 +110,34 @@ V1's initial pilot is prior evidence, not a V2 test result.
 
 ## 5. Open implementation decisions and blockers
 
-Steps 1–3 plus the post-Step 3 instruction refinements are implemented. The refinements await independent review before Step 4. No open implementation blocker; no software change was required.
+Steps 1–3, the instruction refinements and the dashboard are implemented. The dashboard awaits independent review before Step 4. No open implementation blocker.
 
 | Topic | Resolve during |
 |---|---|
-| Post-Step 3 instruction refinements (acceptance) | Independent review before Step 4 |
+| Local Truth Tree dashboard (acceptance) | Independent review before Step 4 |
 | Configuration privacy screening (proposed improvements deferred by researcher direction) | Separate privacy screening |
 | Packaging, supported runtime matrix and deployment | Later, guided by tests |
 
 Keep decisions consistent with the [design decision register](design/12_DECISION_REGISTER.md). Record actual blockers when discovered; do not invent them in advance.
 
 ## 6. Chronological development log
+
+### 2026-12-01 — Dashboard opened: plan
+- Status: in progress.
+- Changes / files: recorded the plan; no software changed yet.
+- Decisions or deviations: researcher direction pulls the deferred local dashboard (design 11) forward before Step 4 to support live onboarding testing. Design: optional `gaas_truth_tree/dashboard.py` + `dashboard.html`, launched with `python3 -m gaas_truth_tree.dashboard`, kept out of the agent-facing CLI; Python standard library only (`http.server` threading server + vanilla-JS single page, no build step, no CDN); strictly read-only — every view is produced by the existing `Store`/`Project.load()`/`read_document()` interfaces, which validate integrity and take the standard project lock (no second state store, no checkpoint controls); bound to 127.0.0.1 only; polling JSON API (`/api/projects`, `/api/project/<id>`, `/api/project/<id>/document?path=<recorded path>`) with documents served only when their path is recorded in the loaded timeline (traversal-proof); busy locks surface as retryable 503, invalid records as errors, and the UI keeps polling during onboarding activity.
+- Tests run and observed results: none yet this step.
+- Blockers / limitations: none.
+- Next action: implement server, frontend and fixture tests.
+
+### 2026-12-01 — Local Truth Tree dashboard implemented
+- Status: complete; independent review pending before Step 4.
+- Changes / files: new `gaas_truth_tree/dashboard.py` (stdlib threading HTTP server, JSON API, CLI entry with `--port`/`--no-open`) and `gaas_truth_tree/dashboard.html` (single static page, vanilla JS/CSS, no build step or external assets); new `tests/test_dashboard.py`; documentation in `SOFTWARE_REFERENCE.md` (launch and usage) and `README.md` (follow-along and handoff mentions); decision DEC-029 recorded and design 05/11 updated (dashboard pulled forward from deferred status by researcher direction).
+- Decisions or deviations: launched as `python3 -m gaas_truth_tree.dashboard`, deliberately outside the agent-facing CLI so onboarding behavior is untouched. Python standard library only, consistent with DEC-022; the frontend is one self-contained page with 3-second polling (toggle/manual refresh, pauses when the tab is hidden), so no dependencies, build tooling or network access are required. Strictly read-only with no second state store: `/api/projects` and `/api/project/<id>` load timelines through the existing `Store`/`Project.load()` locking and integrity checks, and `/api/project/<id>/document` serves a linked document only when its exact path is recorded in the loaded timeline (digest-verified via `read_document`), which makes path traversal impossible. Busy projects surface as retryable 503 (plain `TreeError` from the nonblocking lock), invalid records as 500 with the integrity message, unknown projects as 404; the UI keeps polling and shows a banner. The server binds to 127.0.0.1 only and offers no checkpoint execution controls. UI: project selector, overview cards (configuration status, next checkpoint, manual verification), stage cards with status badges, subtest diagnostics and document links, newest-first history including revalidation events, and a side document viewer with JSON pretty-printing.
+- Tests run and observed results: from `implementation/`, `python3 -m unittest discover -s tests -q` and `python3 -O -m unittest discover -s tests -q` (Linux, Python 3.12.3) each passed all 55 tests (46 regressions + 9 dashboard tests). New coverage: project listing and summaries across successful/failed/stale/revalidation fixtures; `/api/project/<id>` payload byte-equal to the authoritative `Project.load()` result including the revalidation event; recorded-documents-only serving with traversal/absolute/unrecorded paths rejected; unknown projects and routes 404; a held project lock produces retryable 503 in both endpoints and recovers after release; a corrupt timeline is reported per project; snapshot digests prove requests never modify `timeline.json` or documents. A live smoke run of the real launch procedure confirmed the page, API and document endpoints over HTTP, rejection of traversal, and that the server is not reachable on external interfaces.
+- Evidence (commit/report links): this entry; `gaas_truth_tree/dashboard.py`, `gaas_truth_tree/dashboard.html`, `tests/test_dashboard.py`.
+- Blockers / limitations: no headless-browser render test exists in this environment — frontend verification covered JS syntax (`node --check`), a DOM-id/CSS cross-check and the API contract, not pixels; long-polling was chosen over push updates (sufficient for a local single-user tool); the projects list reloads every project record on each poll (fine at development scale); the viewer shows Markdown as formatted plain text rather than rendered HTML by design (no third-party renderer, no HTML injection). Reading through the standard storage interface creates the same `.lock` file as every CLI read; no other filesystem effects.
+- Next action: independent review of the dashboard, then Step 4.
 
 ### 2026-12-01 — Step 3 opened: plan and inspection
 - Status: in progress.

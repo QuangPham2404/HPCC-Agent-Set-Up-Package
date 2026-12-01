@@ -19,7 +19,7 @@
 ## DEFERRED capabilities
 - Extensive Track C automation and testing; V1 guidance retained for reference.
 - rsync/scp and alternative synchronization validation; block unsupported shared-Git configurations rather than improvise.
-- Local dashboard: read same Truth Tree state, not a second database.
+- Local dashboard features beyond read-only inspection (the implemented dashboard is intentionally view-only; see DEC-029).
 - Native hooks and MCP adapters: optional automation/interface improvements.
 - RAG: revisit only when knowledge volume or retrieval needs justify it.
 - Centralized platform/login-node hosting: decide after core development/testing; consult administrators about load, permissions, local access and architecture.
