@@ -80,11 +80,13 @@ The validators never request passwords or MFA input.
 
 Use canonical absolute roots and a full branch ref. The baseline and target
 must be full 40- or 64-character lowercase commit IDs. Supply an empty
-`gaas_paths` list if there are no additional scopes. The GAAS project root is
-the initial read-write scope. Use explicit `null` for an account or queue
-that the researcher confirms is inapplicable. The scope and scheduler values
-are recorded expectations. These checks do not contact PBS or test
-scheduler entitlements.
+`gaas_paths` list if there are no additional scopes. The GAAS project root
+is the authorized project directory confirmed with the researcher (for a
+cloned project, the confirmed clone directory) and the initial read-write
+scope. Use explicit `null` for an account or queue that the researcher
+confirms is inapplicable. The scope and scheduler values are recorded
+expectations. These checks do not contact PBS or test scheduler
+entitlements.
 
 Workload PBS execution directories and job-script locations are not
 onboarding fields: the agent determines them during ordinary research based
@@ -134,13 +136,18 @@ Unchanged baseline files can remain outside the include list if they do not
 match an exclusion. No deletion or rename outside the include list is
 permitted by this contract.
 
-Run `preflight` after recording the approved manifest and before substantial
-commit or push. It checks the local branch and remote identities, stage-zero index
-entries (including rejection of unmerged or intent-to-add-only included
-entries), tracked exclusions and paths affected by staging or commits since
-the baseline. It returns a standalone diagnostic and leaves checkpoint
-stamps and history unchanged. Review the actual staged paths and obtain
-researcher authorization before publication, even if preflight passes.
+Run `preflight` after recording the approved manifest, **staging the
+approved files**, and before the authorized commit and push — it inspects
+the Git index, so each included file must already be fully staged (an
+intent-to-add entry alone is rejected; a published `.gitignore` must be an
+included file itself). It checks the local branch and remote identities,
+stage-zero index entries (including rejection of unmerged or
+intent-to-add-only included entries), tracked exclusions and paths affected
+by staging or commits since the baseline. It returns a standalone diagnostic
+and leaves checkpoint stamps and history unchanged. Review the actual staged
+paths and obtain researcher authorization before publication, rerun it
+after the authorized commit to recheck the scope before pushing, and again
+whenever the reviewed publication state changes — even if preflight passes.
 
 ```json
 {

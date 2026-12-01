@@ -49,8 +49,8 @@ inputs), so fill it with the confirmed values, not guesses:
 | `local_root` | The approved local project root (your primary working copy). |
 | `ssh_alias` | The working OpenSSH alias for GAAS from the agent's local runtime. |
 | `gaas_username`, `gaas_hosts` | The approved GAAS account and login hostnames. |
-| `gaas_root` | The approved GAAS project root (read-write). |
-| `gaas_paths` | Additional authorized GAAS paths with `read-only`/`read-write` access, as recorded during onboarding; keep `[]` when there are none. |
+| `gaas_root` | The authorized GAAS project directory, confirmed with the researcher during onboarding (for a cloned project, the confirmed clone directory); read-write. |
+| `gaas_paths` | Additional explicitly authorized GAAS paths — home, scratch, dataset or shared directories — with `read-only`/`read-write` access; keep `[]` when there are none. |
 | `sync_method` | `shared-git` — the supported synchronization method for this workflow. |
 | `remote_name`, `remote_url`, `branch_ref` | The approved shared Git remote and branch. |
 | `target_revision` | The revision that was reviewed and deployed during onboarding. It is an **onboarding verification snapshot**, not a permanent restriction: ordinary work continues on the approved branch and may move past it. |
@@ -241,13 +241,17 @@ ssh gaas "cd <subdirectory> && pwd"
 
 ### Rules for working on the cluster
 
-1. **Stay inside explicitly approved GAAS paths.** The researcher's home
-   directory is the default; approved project/shared-group/scratch/data paths
-   outside it are allowed **only** when the researcher has permission and
-   GAAS policy permits their use. Use the `gaas_root` and `gaas_paths` values
-   in the `gaas-config` block and observe each path's read-only or read-write
-   scope. Do not infer permission simply from filesystem visibility or enter
-   unrelated user/project directories.
+1. **Stay inside explicitly approved GAAS paths.** The authorized working
+   scope is the GAAS project directory recorded as `gaas_root` — for a
+   project cloned from the approved repository, the confirmed clone
+   directory — plus any additional paths recorded in `gaas_paths`. The
+   researcher's home directory is not automatically an authorized working
+   scope: additional home, scratch, dataset or shared directories are
+   included **only** through explicit researcher approval with an
+   appropriate read-only or read-write level, and GAAS policy must permit
+   their use. Observe each recorded path's scope, never infer permission
+   simply from filesystem visibility, and never enter unrelated
+   user/project directories.
 2. **Do not run compute on the login node.** Never run computational work
    (builds, runs, experiments) directly on the login node. All compute must
    go through the scheduler — either a batch job (`qsub ...`) or an

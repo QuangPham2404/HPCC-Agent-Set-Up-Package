@@ -165,9 +165,10 @@ next checkpoint to work on — follow it.
 - Never certify your own work: only the software's checkpoint results set
   `PASS`. Never present a `FAIL`, `BLOCKED`, `NOT_RUN`, or `ERROR` result as
   success, and never claim a test passed that you did not observe passing.
-- Run `preflight` before any authorized substantial staging, commit, or push
-  at Stage 4, and again whenever the reviewed state changes. Preflight is
-  advisory: it never replaces researcher authorization.
+- At Stage 4, stage only manifest-approved files **before** running
+  `preflight` (the validator checks the Git index), rerun it whenever the
+  reviewed publication state changes, and after the authorized commit before
+  pushing. Preflight is advisory: it never replaces researcher authorization.
 
 ---
 
@@ -269,10 +270,23 @@ other project-specific modification**:
 - Track A: create only the approved workspace; for an existing local project
   work **in place** — no restructuring. Establish an approved harmless
   baseline commit (for example a README) for a new repository; never add
-  test commits to an established repository.
+  test commits to an established repository. If establishing the initial
+  baseline itself requires staging existing project files, conduct the
+  `user_guide.md` Section 3A file review **first** — never bypass the data
+  review just because the commit is "only the baseline".
 - Track B: reuse existing clones, remotes, and configuration; do not
   recreate or replace them without approval. The baseline is an approved
   existing revision.
+- Confirm the authorized GAAS project directory with the researcher: for a
+  project cloned from the approved repository, the confirmed clone directory
+  is the default project scope; for an existing GAAS project directory, the
+  researcher specifies it. Briefly verify the intended path and its access
+  permissions — the researcher's home directory is not automatically a
+  working scope. Additional home, scratch, dataset or shared directories go
+  into `gaas_paths` only with explicit authorization and an appropriate
+  read-only/read-write level. Ask only what is necessary for this
+  confirmation; do not turn it into a rigid questionnaire or invent
+  filesystem restrictions of your own.
 - **Unsupported cases stop here:** GAAS-only projects (Track C) and
   synchronization methods other than an approved shared Git remote are
   outside the V2 supported scope. Do not install personal Git-host
@@ -319,27 +333,37 @@ Follow `user_guide.md` Section 3A, **after** the Stage 2–3 checkpoint and
   history, untrack, delete, or publish automatically.
 - Settle the researcher-approved `manifest.json` with them (exact rules in
   `VALIDATION.md` Stage 4): every file to be added or changed between the
-  baseline and the published revision must be in `include`; `exclude` lists
-  paths that must never be tracked or published. Record it together with a
-  human decision report of the researcher's actual approval:
+  baseline and the published revision must be in `include` (a published
+  `.gitignore` belongs there too; purely local exclusions can use
+  `.git/info/exclude`); `exclude` lists paths that must never be tracked or
+  published. Record it together with a human decision report of the
+  researcher's actual approval of the manifest and the intended staging
+  operations:
 
 ```bash
 python3 -m gaas_truth_tree record my-project 4 manifest manifest.json
 ```
 
-- Run the publication preflight before any substantial staging, commit, or
-  push, and again if the reviewed state changes:
+- Publish in the sequence **stage → preflight → authorize → commit →
+  recheck → push**:
+  1. Stage only the approved paths. The preflight validator inspects the
+     Git index, so every included file must already be fully staged — an
+     intent-to-add entry alone is rejected.
+  2. Run the preflight:
 
 ```bash
 python3 -m gaas_truth_tree preflight my-project
 ```
 
-  A passing preflight does **not** authorize publication. Show the researcher
-  the actual staged paths and obtain explicit authorization.
-- Publish through the normal shared Git workflow only after authorization:
-  commit in the local clone, push, and update the GAAS copy with
-  `git pull --ff-only`. Stop on divergence; never merge automatically or
-  overwrite the researcher's changes.
+  3. Show the researcher the actual staged changes (`git diff --cached
+     --name-only`) and obtain explicit authorization. A passing preflight
+     does **not** authorize publication.
+  4. Commit, rerun the preflight to recheck the publication scope now that
+     the changes are committed, and push the approved revision.
+- Rerun the preflight whenever the reviewed publication state changes (new
+  staging, a further commit, an amended manifest).
+- Synchronize the GAAS copy with `git pull --ff-only`. Stop on divergence;
+  never merge automatically or overwrite the researcher's changes.
 - Record the deployed revision in `sync.json` and run the checkpoint:
 
 ```bash

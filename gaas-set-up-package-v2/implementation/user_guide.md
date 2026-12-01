@@ -461,9 +461,14 @@ git push -u origin main
 For an **existing local project without Git**, do not run the fresh-project
 `mkdir` example. With approval, run `git init` *in place* if it is not
 already a repository, and establish the same kind of harmless initial commit
-(for example a README) as the shared baseline. Stage only reviewed files;
-Section 3A's manifest review governs all substantial staging. Existing
-remotes and tracked work must be reused rather than overwritten.
+(for example a README) as the shared baseline. All substantial staging is
+governed by Section 3A's manifest review — and **if establishing the initial
+baseline itself requires staging or reviewing existing project files** (for
+example, when the researcher wants the project's own files as the baseline
+rather than a README-only commit), **complete that file review first**,
+using Section 3A, before the baseline commit. Never bypass the data review
+just because the commit is "only the baseline". Existing remotes and tracked
+work must be reused rather than overwritten.
 
 **Step 3 — Clone the repository on GAAS** using an approved GAAS-side access
 method (an HTTPS URL for public repositories):
@@ -532,10 +537,16 @@ reuses an approved existing revision), your agent records `project.json`
 
 Notes:
 
-- `gaas_root` is the GAAS working copy of the project; it is the initial
-  read-write scope. `gaas_paths` records any additional authorized GAAS
-  paths with their access level. Access boundaries are enforced as recorded
-  expectations; SSH visibility alone never widens them.
+- `gaas_root` is the authorized GAAS project directory. For a project cloned
+  from the approved repository, the confirmed GAAS clone directory is the
+  default project scope; for an existing GAAS project directory, you specify
+  the authorized project directory. In either case your agent briefly
+  verifies the intended path and its access permissions with you before
+  recording it. `gaas_paths` records additional explicitly authorized paths
+  (home, scratch, dataset or shared directories) with their access level —
+  your home directory is not automatically a working scope. Access
+  boundaries are enforced as recorded expectations; SSH visibility alone
+  never widens them.
 - `pbs_account`/`pbs_queue` record site-specific scheduler settings you
   confirm; use `null` when your site does not use them. The software never
   contacts PBS.
@@ -644,37 +655,62 @@ itself does not authenticate approval.
 python3 -m gaas_truth_tree record my-project 4 manifest manifest.json
 ```
 
-**Step 4 — Run the publication preflight.** Before any substantial staging,
-commit, or push, the agent runs the local preflight, which compares your
-staged and committed changes against the approved manifest without altering
-the project record:
-
-```bash
-python3 -m gaas_truth_tree preflight my-project
-```
-
-A passing preflight does **not** replace your authorization, and it does not
-certify a stage. Review the actual staged file list (`git diff --cached
---name-only`), approve it, and only then publish through the normal shared
-Git workflow. If anything you reviewed changes afterwards, rerun preflight
-before publishing.
-
-**Step 5 — Handle already-tracked data separately.** `.gitignore` does
+**Step 4 — Handle already-tracked data separately.** `.gitignore` does
 **not** untrack files that Git already tracks and does not remove files from
 prior commits. If large or sensitive files are already tracked, **stop and
 consult** about an approved cleanup or alternative repository; your agent
 must not delete local files, rewrite history, or publish the repository
 automatically.
 
-**Step 6 — Publish and record the deployed revision.** With your
-authorization, commit the approved files in the **local** clone and push;
-update the **GAAS** clone with `git pull --ff-only`. Then record the
-deployed revision and run the Stage 4 checkpoint:
+The remaining steps publish the approved scope in order: **stage → preflight
+→ authorize → commit → recheck → push → synchronize → checkpoint.**
+
+**Step 5 — Stage only the approved files.** With the manifest approved, your
+agent stages exactly the approved paths:
 
 ```bash
 git add src/main.py scripts/run.pbs
+```
+
+A project `.gitignore` is itself a repository file: include it in the
+manifest's `include` list when it is to be published, or keep purely local
+exclusions in `.git/info/exclude` instead. The preflight software inspects
+the **Git index**, so every included file must already be fully staged when
+it runs — an intent-to-add entry (`git add -N`) alone is rejected. Never
+stage unreviewed files.
+
+**Step 6 — Run the publication preflight.** The agent runs the local
+preflight, which compares your staged changes and any commits since the
+baseline against the approved manifest without altering the project record:
+
+```bash
+python3 -m gaas_truth_tree preflight my-project
+```
+
+A passing preflight does **not** replace your authorization, and it does not
+certify a stage.
+
+**Step 7 — Review the staged changes and obtain authorization.** Inspect the
+actual staged content (`git diff --cached --stat` and
+`git diff --cached --name-only`) and authorize the publication explicitly.
+If anything you reviewed changes afterwards, restage as needed and rerun the
+preflight before publishing.
+
+**Step 8 — Commit, recheck the publication scope, and push.** Commit the
+approved files, rerun the preflight to recheck the scope now that the
+changes are committed, and push the approved revision:
+
+```bash
 git commit -m "Approved project files"
+python3 -m gaas_truth_tree preflight my-project
 git push
+```
+
+**Step 9 — Synchronize the GAAS copy and run the Stage 4 checkpoint.**
+Update the **GAAS** clone with `git pull --ff-only` (stop on divergence),
+then record the deployed revision and run the checkpoint:
+
+```bash
 ssh gaas "cd <approved-gaas-project-root> && git pull --ff-only"
 ```
 

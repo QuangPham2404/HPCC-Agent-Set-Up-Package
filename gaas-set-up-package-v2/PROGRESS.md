@@ -4,7 +4,7 @@
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Step 3 — agent instruction upgrade complete. Awaiting independent review and human acceptance before Step 4.
+**Current step:** Post-Step 3 targeted instruction refinements complete (preflight sequencing, authorized GAAS paths). Awaiting independent review before Step 4.
 
 **Product status:** Integrated runtime onboarding package (software + instructions) under `implementation/`, accepted software baseline 46 tests.
 
@@ -22,6 +22,7 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Step 2 — Validation software | COMPLETE | All 22 runtime checks integrated. 33 tests passed in standard and optimized runs. Live infrastructure verification remains pending. |
 | Targeted refinement (Steps 1–2) | COMPLETE | Finalization failure propagation and PBS decoupling implemented; 37 tests passed per run. Awaiting independent review. |
 | Step 3 — Agent instruction upgrade | COMPLETE | Runtime package: AGENTS.md, user_guide.md, README.md, gaas_agent_instructions.md, SOFTWARE_REFERENCE.md integrated with the CLI; 46 tests pass per run. Independent review pending. |
+| Instruction refinements (post-Step 3) | COMPLETE | Preflight sequencing corrected to stage → preflight → authorize → commit → recheck → push; authorized GAAS paths clarified (no implicit home-directory scope). Documentation-only; 46 tests still pass. |
 | Step 4 — Integration and development verification | NOT STARTED | Depends on Steps 1–3 |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
 | Distribution/deployment | DEFERRED | Evaluate after development and testing |
@@ -98,6 +99,7 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Step 2 validators and CLI | PASS | 14 new tests cover all suites, actual Git using disposable local repositories, mock SSH/GAAS, static linting and production dispatch |
 | Refinement regressions (finalization propagation, PBS decoupling) | PASS | 4 new Truth Tree tests plus extended validator/CLI cases; 37 total per run |
 | Step 3 instruction-contract checks | PASS | 9 new tests: template policy/config/marker contract, personalized template passes INST-01–05 (validator and production CLI dispatch), document self-containment, documented CLI examples parse against the real parser; 46 total per run |
+| Post-Step 3 instruction refinements | PASS | Documentation-only changes; full 46-test suite rerun unchanged and passing in both modes |
 | Live GAAS and network Git | NOT RUN | Development used authorized local fixtures. No live GAAS, production network repository or PBS job was used. |
 | V2 agent onboarding smoke tests | NOT RUN | Step 4; instruction-contract checks are not agent-driven onboarding tests |
 | V2 extensive cross-harness/platform tests | NOT RUN | Deferred until Phase 2 |
@@ -106,11 +108,12 @@ V1's initial pilot is prior evidence, not a V2 test result.
 
 ## 5. Open implementation decisions and blockers
 
-Steps 1–3 are implemented. Step 3 awaits independent review and human acceptance before Step 4. No open implementation blocker; no software change was required for the instruction integration.
+Steps 1–3 plus the post-Step 3 instruction refinements are implemented. The refinements await independent review before Step 4. No open implementation blocker; no software change was required.
 
 | Topic | Resolve during |
 |---|---|
-| Step 3 instruction upgrade (acceptance) | Independent review before Step 4 |
+| Post-Step 3 instruction refinements (acceptance) | Independent review before Step 4 |
+| Configuration privacy screening (proposed improvements deferred by researcher direction) | Separate privacy screening |
 | Packaging, supported runtime matrix and deployment | Later, guided by tests |
 
 Keep decisions consistent with the [design decision register](design/12_DECISION_REGISTER.md). Record actual blockers when discovered; do not invent them in advance.
@@ -134,6 +137,15 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Evidence (commit/report links): this entry; runtime documents under `implementation/`.
 - Blockers / limitations: verification is instruction-contract only — no agent-driven onboarding session was executed (Step 4 smoke tests and Phase 2). The personalization fixture derives values from `expected_configuration`, simulating a correct agent rather than testing one. The documented `npx degit` download path and native Windows/macOS remain unexercised. Unsupported Track C refers researchers to the preserved V1 package. The runtime package still contains `tests/` (development regressions); final packaging/distribution remains deferred.
 - Next action: independent review and human acceptance of Step 3, then Step 4 (integration and development verification).
+
+### 2026-12-01 — Post-Step 3 refinements: preflight sequencing and authorized GAAS paths
+- Status: complete; independent review pending before Step 4.
+- Changes / files: documentation-only — `user_guide.md` (Section 3A publication sequence restructured to stage → preflight → authorize → commit → recheck → push → synchronize → checkpoint, with the Git-index staging requirement and `.gitignore`-in-manifest note; Track A variant gains the early baseline file-review requirement; `project.json` notes clarify the authorized GAAS project directory), `AGENTS.md` (Stage 4 publish sequence and preflight hard rule corrected; Stage 2–3 gains the early-baseline-review boundary and the authorized-GAAS-project-directory boundary), `gaas_agent_instructions.md` (cluster rule 1 rewritten: no implicit home-directory working scope; `gaas_root`/`gaas_paths` field descriptions clarified), `VALIDATION.md` (preflight paragraph states the index/staging requirement and rerun points; Stage 2–3 note names the confirmed project directory).
+- Decisions or deviations: refinement 1 — the instructions previously told the agent to run preflight before substantial staging, but the validator inspects the Git index and requires included files fully staged (intent-to-add alone rejected); the documented sequence now matches the implemented `sync.preflight` behavior, including rerunning preflight after the authorized commit and whenever the reviewed publication state changes, and the early file review for baselines that require staging existing project files (matching design 03). Refinement 2 — removed the template's "researcher's home directory is the default" implication; the authorized working scope is the researcher-confirmed GAAS project directory (default: the confirmed clone directory for cloned projects) plus explicitly authorized additional home/scratch/dataset/shared paths with recorded access levels; the agent briefly verifies path and permissions without a rigid questionnaire or invented filesystem restrictions. The proposed configuration privacy improvements are deferred to a separate privacy screening per researcher direction. No software, validation-contract, design-baseline or V1 changes.
+- Tests run and observed results: from `implementation/`, `python3 -m unittest discover -s tests -q` and `python3 -O -m unittest discover -s tests -q` (Linux, Python 3.12.3, Git 2.43.0) each passed all 46 tests. The instruction-contract suite re-validated the edited documents (CLI examples parse, links self-contained, template contract intact). The documented preflight sequence matches the validator behavior already pinned by the Step 2 tests (staged includes, intent-to-add rejection, rerun after changes).
+- Evidence (commit/report links): this entry; runtime documents under `implementation/`.
+- Blockers / limitations: documentation-level verification only; the corrected sequence was not exercised by a live agent-driven onboarding run (Step 4/Phase 2). GAAS-path authorization semantics remain recorded expectations; the software does not probe filesystem permissions.
+- Next action: independent review of the refinements, then Step 4.
 
 ### 2026-12-01 — V2 design baseline established
 - Completed the architectural discussion: adaptive and accurate software harness, continuous local agent, harness independence, CLI/local VS Code, Tracks A/B with shared Git, outcome-based stage validation, Truth Tree.
