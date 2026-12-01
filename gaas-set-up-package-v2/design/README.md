@@ -1,6 +1,6 @@
 # GAAS setup package V2 — design baseline
 
-**Date:** 2026-12-01. **Status:** design agreed at architectural level; implementation and product testing not started.
+**Date:** 2026-12-01. **Status:** architectural design baseline complete. See [V2 development progress](../PROGRESS.md) for current implementation and testing status.
 
 V2 evolves the existing local-agent onboarding PoC into an adaptive, accurate software product. Define the goal, let the coding agent reason and execute, and independently verify observable outcomes with software. The agent remains local; GAAS access is via SSH and computation via PBS. The Truth Tree is a persistent, software-managed timeline and document index per project.
 
@@ -27,7 +27,8 @@ flowchart TD
 | [06_CONTEXT_AND_DECISION_MANAGEMENT](06_CONTEXT_AND_DECISION_MANAGEMENT.md) | Reports, structured inputs and navigation |
 | [07_SOFTWARE_INTERFACE](07_SOFTWARE_INTERFACE.md) | Commands and interface semantics |
 | [08_TECHNOLOGY_AND_PORTABILITY](08_TECHNOLOGY_AND_PORTABILITY.md) | Runtime and packaging |
-| [09_DEVELOPMENT_PLAN](09_DEVELOPMENT_PLAN.md) | Workstreams, dependencies and delivery |
+| [09_DEVELOPMENT_PLAN](09_DEVELOPMENT_PLAN.md) | Four development steps, dependencies and acceptance criteria |
+| [V2 PROGRESS](../PROGRESS.md) | Live development tracker, evidence and next task |
 | [10_TESTING_STRATEGY](10_TESTING_STRATEGY.md) | Product correctness and evaluation |
 | [11_LIMITATIONS_AND_FUTURE_WORK](11_LIMITATIONS_AND_FUTURE_WORK.md) | Limits, risks, deferred work |
 | [12_DECISION_REGISTER](12_DECISION_REGISTER.md) | Settled decisions, rationale and open choices |
@@ -37,12 +38,13 @@ flowchart TD
 ```text
 gaas-set-up-package/          # V1, preserved
 gaas-set-up-package-v2/
+  PROGRESS.md                # live V2 engineering progress tracker
   design/                    # this authoritative design baseline
   implementation/            # future development workspace
   testing/                   # optional future evaluation workspace
   final_product/             # optional future release staging
 ```
-Only design/ is created in this milestone. The eventual distributed package is not this design directory. Its runtime Truth Trees are local generated data, not repository documentation.
+The design baseline and V2 progress tracker exist; implementation starts separately. The eventual distributed package is not this design directory. Its runtime Truth Trees are local generated data, not repository documentation.
 
 ## Status vocabulary and precedence
 
@@ -50,7 +52,7 @@ AGREED = settled architecture; PROPOSED = concrete candidate subject to implemen
 
 ## Development handoff
 
-Read this file, the decision register and the development plan; inspect V1 before changing behavior. Retrieve the component specifications relevant to the current task. Plan, implement, test and report against explicit acceptance criteria. Do not treat the onboarding AGENTS.md as instructions for the development agent. A separate development AGENTS.md may be added later. Do not deploy or claim V2 tests have passed merely because design documents exist.
+Read this file, the decision register, the development plan and [current progress](../PROGRESS.md); inspect V1 before changing behavior. Retrieve the component specifications relevant to the current task. Plan, implement, test and report against explicit acceptance criteria. Do not treat the onboarding AGENTS.md as instructions for the development agent. A separate development AGENTS.md may be added later. Do not deploy or claim V2 tests have passed merely because design documents exist.
 
 ## Sources
 
