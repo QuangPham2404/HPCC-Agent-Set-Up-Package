@@ -4,9 +4,9 @@
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Pre-Step 4 addition — local Truth Tree dashboard complete (read-only, localhost). Awaiting independent review before Step 4.
+**Current step:** Pre-Step 4 addition — dashboard frontend fixes complete (hidden viewer, async refresh coordination). Awaiting independent review before Step 4.
 
-**Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 55-test baseline.
+**Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 56-test baseline.
 
 [Design entry point](design/README.md) · [Development plan](design/09_DEVELOPMENT_PLAN.md) · [Decision register](design/12_DECISION_REGISTER.md)
 
@@ -23,7 +23,8 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Targeted refinement (Steps 1–2) | COMPLETE | Finalization failure propagation and PBS decoupling implemented; 37 tests passed per run. Awaiting independent review. |
 | Step 3 — Agent instruction upgrade | COMPLETE | Runtime package: AGENTS.md, user_guide.md, README.md, gaas_agent_instructions.md, SOFTWARE_REFERENCE.md integrated with the CLI; 46 tests pass per run. Independent review pending. |
 | Instruction refinements (post-Step 3) | COMPLETE | Preflight sequencing corrected to stage → preflight → authorize → commit → recheck → push; authorized GAAS paths clarified (no implicit home-directory scope). Documentation-only; 46 tests still pass. |
-| Local Truth Tree dashboard | COMPLETE | Read-only localhost web dashboard (`python3 -m gaas_truth_tree.dashboard`); 55 tests pass per run. Independent review pending. |
+| Local Truth Tree dashboard | COMPLETE | Read-only localhost web dashboard (`python3 -m gaas_truth_tree.dashboard`); 55 tests pass per run. |
+| Dashboard frontend fixes | COMPLETE | Hidden-viewer CSS rule and async request coordination (stale-response/project-switch/viewer-race guards); 56 tests pass per run. Independent review pending. |
 | Step 4 — Integration and development verification | NOT STARTED | Depends on Steps 1–3 |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
 | Distribution/deployment | DEFERRED | Evaluate after development and testing |
@@ -102,6 +103,7 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Step 3 instruction-contract checks | PASS | 9 new tests: template policy/config/marker contract, personalized template passes INST-01–05 (validator and production CLI dispatch), document self-containment, documented CLI examples parse against the real parser; 46 total per run |
 | Post-Step 3 instruction refinements | PASS | Documentation-only changes; full 46-test suite rerun unchanged and passing in both modes |
 | Truth Tree dashboard | PASS | 9 new tests: real HTTP server against successful/failed/stale/revalidation fixtures plus busy, corrupt and missing records; documents served only when recorded; byte-level proof that requests never modify records; live smoke of the launch procedure confirmed localhost-only binding |
+| Dashboard frontend fixes | PASS | 1 new static page-contract test plus a 19-check Node behavioral harness (not committed, no test-infrastructure dependency changes): stale responses discarded, project switch clears content, busy/404/empty states distinguished, viewer races guarded; 56 total tests pass per run |
 | Live GAAS and network Git | NOT RUN | Development used authorized local fixtures. No live GAAS, production network repository or PBS job was used. |
 | V2 agent onboarding smoke tests | NOT RUN | Step 4; instruction-contract checks are not agent-driven onboarding tests |
 | V2 extensive cross-harness/platform tests | NOT RUN | Deferred until Phase 2 |
@@ -110,12 +112,13 @@ V1's initial pilot is prior evidence, not a V2 test result.
 
 ## 5. Open implementation decisions and blockers
 
-Steps 1–3, the instruction refinements and the dashboard are implemented. The dashboard awaits independent review before Step 4. No open implementation blocker.
+Steps 1–3, the instruction refinements, the dashboard and the dashboard frontend fixes are implemented. The frontend fixes await independent review before Step 4. No open implementation blocker.
 
 | Topic | Resolve during |
 |---|---|
-| Local Truth Tree dashboard (acceptance) | Independent review before Step 4 |
+| Dashboard frontend fixes (acceptance) | Independent review before Step 4 |
 | Configuration privacy screening (proposed improvements deferred by researcher direction) | Separate privacy screening |
+| Dashboard lock-contention behavior | Observe during Step 4 |
 | Packaging, supported runtime matrix and deployment | Later, guided by tests |
 
 Keep decisions consistent with the [design decision register](design/12_DECISION_REGISTER.md). Record actual blockers when discovered; do not invent them in advance.
@@ -138,6 +141,15 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Evidence (commit/report links): this entry; `gaas_truth_tree/dashboard.py`, `gaas_truth_tree/dashboard.html`, `tests/test_dashboard.py`.
 - Blockers / limitations: no headless-browser render test exists in this environment — frontend verification covered JS syntax (`node --check`), a DOM-id/CSS cross-check and the API contract, not pixels; long-polling was chosen over push updates (sufficient for a local single-user tool); the projects list reloads every project record on each poll (fine at development scale); the viewer shows Markdown as formatted plain text rather than rendered HTML by design (no third-party renderer, no HTML injection). Reading through the standard storage interface creates the same `.lock` file as every CLI read; no other filesystem effects.
 - Next action: independent review of the dashboard, then Step 4.
+
+### 2026-12-01 — Dashboard frontend fixes: hidden viewer and async coordination
+- Status: complete; independent review pending before Step 4.
+- Changes / files: `gaas_truth_tree/dashboard.html` only, plus one static guard in `tests/test_dashboard.py` (56th test). No server, storage, CLI or onboarding changes.
+- Decisions or deviations: fix 1 — added `#viewer[hidden] { display: none; }` so the overlay's `display: flex` can no longer override the `hidden` attribute; the viewer ships hidden and the open/close/Escape paths toggle only that attribute. Fix 2 — lightweight sequence guards rather than a request abstraction: each `tick()` takes a monotonic `requestSeq` and abandons rendering (including banners and the projects list) as soon as a newer tick starts, and each `openViewer()` takes a `viewerSeq` so a slower earlier document response cannot overwrite a newer selection. A `renderedProject` marker clears the overview/stages/history whenever the selection changes (or a project disappears from the list or 404s), so the previous project's content is never misleadingly visible; busy responses keep the last successful render under a warning banner, 404 and other failures clear content under an error banner, and the empty-list state shows the informational banner. Automatic and manual refresh share the same guarded `tick()`. Lock-contention improvements deferred per researcher direction until observed in Step 4.
+- Tests run and observed results: from `implementation/`, `python3 -m unittest discover -s tests -q` and `python3 -O -m unittest discover -s tests -q` (Linux, Python 3.12.3) each passed all 56 tests (55 regressions + 1 new static page-contract test). Frontend behavior was verified with a throwaway Node harness (DOM/fetch shim driving the real inline script, not committed to avoid a Node dependency in the Python suite): 19/19 checks passed covering stale-response discard, project-switch clearing, busy/404/empty-state distinction and recovery, rapid document selection, and Escape closing the viewer; `node --check` confirmed script syntax.
+- Evidence (commit/report links): this entry; `gaas_truth_tree/dashboard.html`, `tests/test_dashboard.py`.
+- Blockers / limitations: the CSS fix is verified statically and via the close path in the harness; a real browser render test remains unavailable in this environment. The behavioral harness is disposable evidence, not part of the regression suite. Polling (not push) remains the update mechanism.
+- Next action: independent review of the frontend fixes, then Step 4.
 
 ### 2026-12-01 — Step 3 opened: plan and inspection
 - Status: in progress.

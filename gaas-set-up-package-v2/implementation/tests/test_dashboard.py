@@ -216,5 +216,16 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(snapshot(), before)
 
 
+class DashboardPageTest(unittest.TestCase):
+    """Static guards for the dashboard page contract."""
+
+    def test_hidden_viewer_rule_wins_over_flex(self):
+        page = (Path(__file__).resolve().parents[1] / "gaas_truth_tree"
+                / "dashboard.html").read_text(encoding="utf-8")
+        self.assertIn('<div id="viewer" hidden>', page)
+        self.assertRegex(page, r"#viewer\[hidden\]\s*\{\s*display:\s*none;?\s*\}")
+        self.assertRegex(page, r"#viewer\s*\{[^}]*display:\s*flex")
+
+
 if __name__ == "__main__":
     unittest.main()
