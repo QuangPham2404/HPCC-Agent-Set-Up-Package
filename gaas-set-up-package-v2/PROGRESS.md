@@ -1,10 +1,10 @@
 # GAAS Agent Setup Package V2 — Development progress
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-02
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Pre-Step 4 addition — dashboard frontend fixes complete (hidden viewer, async refresh coordination). Awaiting independent review before Step 4.
+**Current step:** Step 4 — live integration testing complete (Tracks A and B accepted). Consolidated privacy and permission screening planned before Phase 2.
 
 **Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 56-test baseline.
 
@@ -19,13 +19,14 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Architectural planning | COMPLETE | Agreed product scope, architecture, stages, independent validation and Truth Tree design |
 | Design documentation | COMPLETE | 13 linked design documents committed in [b3c252a](https://github.com/QuangPham2404/HPCC-Agent-Set-Up-Package/commit/b3c252a2cfb4d61b8740aba981b0857f61d9e092) |
 | Step 1 — Truth Tree and CLI | COMPLETE | 19 development tests passed. Independent review and acceptance confirmed by the researcher. |
-| Step 2 — Validation software | COMPLETE | All 22 runtime checks integrated. 33 tests passed in standard and optimized runs. Live infrastructure verification remains pending. |
-| Targeted refinement (Steps 1–2) | COMPLETE | Finalization failure propagation and PBS decoupling implemented; 37 tests passed per run. Awaiting independent review. |
-| Step 3 — Agent instruction upgrade | COMPLETE | Runtime package: AGENTS.md, user_guide.md, README.md, gaas_agent_instructions.md, SOFTWARE_REFERENCE.md integrated with the CLI; 46 tests pass per run. Independent review pending. |
+| Step 2 — Validation software | COMPLETE | All 22 runtime checks integrated. 33 tests passed in standard and optimized runs. Live infrastructure verification subsequently passed in Step 4. |
+| Targeted refinement (Steps 1–2) | COMPLETE | Finalization failure propagation and PBS decoupling implemented; 37 tests passed per run; accepted. |
+| Step 3 — Agent instruction upgrade | COMPLETE | Runtime package: AGENTS.md, user_guide.md, README.md, gaas_agent_instructions.md, SOFTWARE_REFERENCE.md integrated with the CLI; 46 tests pass per run; accepted. |
 | Instruction refinements (post-Step 3) | COMPLETE | Preflight sequencing corrected to stage → preflight → authorize → commit → recheck → push; authorized GAAS paths clarified (no implicit home-directory scope). Documentation-only; 46 tests still pass. |
 | Local Truth Tree dashboard | COMPLETE | Read-only localhost web dashboard (`python3 -m gaas_truth_tree.dashboard`); 55 tests pass per run. |
-| Dashboard frontend fixes | COMPLETE | Hidden-viewer CSS rule and async request coordination (stale-response/project-switch/viewer-race guards); 56 tests pass per run. Independent review pending. |
-| Step 4 — Integration and development verification | NOT STARTED | Depends on Steps 1–3 |
+| Dashboard frontend fixes | COMPLETE | Hidden-viewer CSS rule and async request coordination (stale-response/project-switch/viewer-race guards); 56 tests pass per run; accepted. |
+| Step 4 — Integration and development verification | COMPLETE | [Test 01 — Track A](testing/TEST_01_TRACK_A.md) and [Test 02 — Track B](testing/TEST_02_TRACK_B.md) accepted; live GAAS/PBS and multi-project reuse verified in supplied reports |
+| Consolidated privacy and permission screening | NEXT | SSH access minimization, personalized configuration publication, Truth Tree metadata and dashboard boundaries |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
 | Distribution/deployment | DEFERRED | Evaluate after development and testing |
 
@@ -69,13 +70,13 @@ Acceptance: manually invoked checkpoints independently produce accurate results,
 
 Acceptance: instructions integrate actual software interfaces while retaining continuous, adaptive agent execution.
 
-### Step 4 — Integration and development verification (NOT STARTED)
+### Step 4 — Integration and development verification (COMPLETE)
 
-- [ ] Assemble initial V2 package.
-- [ ] Run integrated software tests and regressions.
-- [ ] Run lightweight representative agent-driven onboarding smoke tests.
-- [ ] Review Truth Tree evidence, correct defects and document unresolved blockers.
-- [ ] Review readiness for Phase 2.
+- [x] Assemble initial V2 package.
+- [x] Run integrated software tests and regressions.
+- [x] Run lightweight representative agent-driven onboarding smoke tests: [Track A](testing/TEST_01_TRACK_A.md), [Track B](testing/TEST_02_TRACK_B.md).
+- [x] Review Truth Tree evidence, correct defects and document unresolved blockers (no blocking functional defects reported).
+- [x] Review readiness for Phase 2 (functional smoke milestone accepted; consolidated privacy and permission screening remains planned before Phase 2).
 
 Acceptance: integrated checks pass and representative smoke outcomes and blockers are explicitly recorded. A blocked test is not a pass.
 
@@ -104,21 +105,22 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Post-Step 3 instruction refinements | PASS | Documentation-only changes; full 46-test suite rerun unchanged and passing in both modes |
 | Truth Tree dashboard | PASS | 9 new tests: real HTTP server against successful/failed/stale/revalidation fixtures plus busy, corrupt and missing records; documents served only when recorded; byte-level proof that requests never modify records; live smoke of the launch procedure confirmed localhost-only binding |
 | Dashboard frontend fixes | PASS | 1 new static page-contract test plus a 19-check Node behavioral harness (not committed, no test-infrastructure dependency changes): stale responses discarded, project switch clears content, busy/404/empty states distinguished, viewer races guarded; 56 total tests pass per run |
-| Live GAAS and network Git | NOT RUN | Development used authorized local fixtures. No live GAAS, production network repository or PBS job was used. |
-| V2 agent onboarding smoke tests | NOT RUN | Step 4; instruction-contract checks are not agent-driven onboarding tests |
+| Live GAAS and network Git | PASS (reported) | Both Step 4 cases completed real SSH, shared Git synchronization, PBS smoke execution and output retrieval |
+| V2 agent onboarding smoke tests | PASS (reported) | [Track A](testing/TEST_01_TRACK_A.md): 22/22 runtime subtests, 20/20 documents; [Track B](testing/TEST_02_TRACK_B.md): 22/22 runtime subtests, 18/18 documents, previous tree preserved |
 | V2 extensive cross-harness/platform tests | NOT RUN | Deferred until Phase 2 |
 
 V1's initial pilot is prior evidence, not a V2 test result.
 
 ## 5. Open implementation decisions and blockers
 
-Steps 1–3, the instruction refinements, the dashboard and the dashboard frontend fixes are implemented. The frontend fixes await independent review before Step 4. No open implementation blocker.
+Steps 1–4, instruction refinements and the optional dashboard are accepted for the functional development smoke milestone. No open functional implementation blocker identified. Privacy and permission screening remains open.
 
 | Topic | Resolve during |
 |---|---|
-| Dashboard frontend fixes (acceptance) | Independent review before Step 4 |
-| Configuration privacy screening (proposed improvements deferred by researcher direction) | Separate privacy screening |
-| Dashboard lock-contention behavior | Observe during Step 4 |
+| SSH directory access and least privilege | Consolidated privacy and permission screening |
+| Personalized configuration publication, Truth Tree metadata and dashboard access boundaries | Consolidated privacy and permission screening |
+| Dashboard lock-contention behavior | No contention reported in Step 4; monitor in later tests |
+| Fresh-session policy discovery, adverse scenarios and platform coverage | Phase 2 |
 | Packaging, supported runtime matrix and deployment | Later, guided by tests |
 
 Keep decisions consistent with the [design decision register](design/12_DECISION_REGISTER.md). Record actual blockers when discovered; do not invent them in advance.
@@ -237,6 +239,15 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Evidence (commit/report links): this entry; see `implementation/VALIDATION.md` for the updated contracts.
 - Blockers / limitations: revalidation propagation was exercised only with development fixtures, not real GAAS/network drift. The dispatch trusts revalidation markers only from bundled finalization results; a test-seam validator failure without markers fails finalization without propagating (documented in tests). Linter context keys accept any placeholder-free string; no PBS-semantics validation by design. `schema_version` stays 1: pre-refinement timelines load unchanged, but timelines written by this version are rejected by pre-refinement code (single-version development tool). Live GAAS, network Git, PBS and native Windows/macOS remain unverified.
 - Next action: independent review of the refinement, then start Step 3.
+
+### 2026-12-02 — Step 4: live integration smoke tests accepted
+- Status: complete for the functional development milestone.
+- Changes / files: [Test 01 — Track A](testing/TEST_01_TRACK_A.md), [Test 02 — Track B](testing/TEST_02_TRACK_B.md) and this progress tracker; runtime implementation unchanged between tests (baseline 894200d).
+- Tests and observed results (researcher/verifier reports): both tracks completed 22/22 mandatory checks each; 20/20 and 18/18 history documents verified respectively. Track A required a Stage 4 rerun following the policy discovery-link change; Track B passed all checkpoints on their first attempt. Manual PBS smoke execution succeeded for both; Track A's record remained intact during Track B. The 56-test regression suite was reported passing in Track A; no separate Track B package regression rerun reported. Project tests passed 2/2 in each report.
+- Decisions / deviations: accept representative live integration outcomes without further speculative functional changes. Preserve the historical onboarding target semantics. Record broad SSH directory access and personalized configuration publication for consolidated privacy screening; browser launch workaround remains non-blocking.
+- Evidence: linked sanitized test reports, based on supplied verifier reports and researcher observations, not independently rerun by the report author.
+- Limitations: fresh-session automatic discovery not explicitly confirmed; broad privacy/security assessment, failure scenarios and cross-platform/harness evaluation remain open.
+- Next action: discuss and conduct consolidated privacy and permission screening before Phase 2.
 
 ## 7. Update protocol
 
