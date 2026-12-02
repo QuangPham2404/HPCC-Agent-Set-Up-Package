@@ -101,7 +101,8 @@ and updated **only through the software's own commands** — never edit them by
 hand. Never write project-specific paths, credentials, Git remotes,
 configuration, logs, or generated instructions anywhere else in this package.
 Project-specific changes belong in the confirmed research project or in
-separately approved user configuration locations (such as SSH settings).
+separately approved user configuration locations. SSH configuration and
+key management are researcher-only prerequisites (Section 2).
 
 Your research project may be outside the folder where your agent starts. The
 location and permission checkpoint in Section 3 handles this transition.
@@ -178,33 +179,43 @@ Before making changes, you and your agent should establish:
 Commands below illustrate an OpenSSH/Git environment. Some tools (notably
 `ssh-copy-id`) are not installed in every Windows environment. A working
 connection in MobaXterm does not guarantee your local agent uses the same
-keys/configuration. Your agent should reuse your existing working setup where
-possible and explain an equivalent **approved** procedure when a command is
+keys/configuration. Your agent should ask you about and reuse your existing
+working connection without directly inspecting SSH files. It may explain an
+equivalent **approved** researcher-executed procedure when a command is
 unavailable in your environment, rather than assuming you use WSL.
 
 ### Non-invasive setup rule
 
 **Your agent should adapt to your project, never migrating, moving, renaming,
-deleting, or restructuring it merely to use this package.** Setup can add an
-SSH alias, local code workspace, Git configuration, and agent instructions,
-but should leave existing GAAS data, output, and project paths intact.
+deleting, or restructuring it merely to use this package.** Agent-assisted
+setup can add a local code workspace, Git configuration, and agent instructions,
+but should leave existing GAAS data, output, and project paths intact. You
+prepare the SSH alias yourself before SET-UP.
 
 Large datasets, checkpoints, and experiment outputs can remain on GAAS and
 need not be copied to your computer or the Git host. Your agent should
 identify proposed changes so they can be reversed later without disturbing
-your research files, and obtain your confirmation before changing SSH
-settings, initializing Git in an existing directory, copying files, staging,
-committing, or pushing.
+your research files, and obtain your confirmation before initializing Git in
+an existing directory, copying files, staging, committing, or pushing. SSH
+settings are changed only by you, not by the agent.
 
 ---
 
 # 2. Set Up Key-Based SSH Access
 
-Normally, an agent running locally would need to enter your GAAS password
-every time it executes an SSH command. Key-based SSH authentication allows
-your computer to authenticate securely using an SSH key instead. After setup,
-both you and your local agent can access GAAS using normal SSH commands
-without repeatedly entering your cluster password.
+Key-based SSH authentication is a researcher prerequisite for agent-assisted
+SET-UP. **Steps 1–4 are for you to perform in your own local terminal, not
+for the agent to execute.** If a working key-based OpenSSH alias already
+exists in the agent's local runtime, skip key creation and configuration and
+verify the existing connection. Step 5 is the agent-assisted software check.
+
+The agent may explain these steps and help interpret checkpoint diagnostics,
+but must not directly list, inspect, read, copy or modify SSH directories,
+configuration files, keys or authentication files, request broad access to
+`~/.ssh`, generate keys, or install public keys. OpenSSH itself may use its
+normal authentication resources when executing an approved connection. If
+sandbox permission is needed, scope it to the approved SSH or checkpoint
+execution; do not grant blanket directory access or weaken the sandbox.
 
 ## Step 1 — Check whether you already have an SSH key
 
@@ -241,7 +252,8 @@ Run locally:
 ssh-keygen -t ed25519
 ```
 
-Follow the prompts. This normally creates:
+Follow the prompts yourself. Choose an unused filename if the default key
+already exists; never overwrite an existing key. This normally creates:
 
 ```text
 ~/.ssh/id_ed25519       Private key
@@ -255,10 +267,11 @@ Keep the **private key** on your own computer. Do not upload or share it.
 Use the appropriate GAAS login address:
 
 ```bash
-ssh-copy-id <username>@<gaas-host>
+ssh-copy-id -i ~/.ssh/id_ed25519.pub <username>@<gaas-host>
 ```
 
-You may be asked for your GAAS password during this initial setup. Afterwards,
+Use the public key corresponding to your chosen key (adjust the example path
+if necessary). You may be asked for your GAAS password during this initial setup. Afterwards,
 **test manually**:
 
 ```bash
@@ -270,7 +283,8 @@ You should now be able to authenticate using your SSH key.
 ## Step 4 — Configure a simple SSH alias
 
 To make cluster access easier for both you and your agent, configure an SSH
-alias. Edit `~/.ssh/config` and add:
+alias. Edit `~/.ssh/config` yourself and add a non-conflicting entry, using
+the actual identity file you chose:
 
 ```sshconfig
 Host gaas
@@ -291,14 +305,25 @@ Your agent executes individual commands remotely instead:
 ssh gaas "hostname"
 ```
 
-Never share the private key or password with the agent, and never automate
-password entry (`sshpass` or similar). Your agent handles no credentials.
+Before starting SET-UP, verify from the same local runtime as the agent that
+the trusted alias works without an interactive authentication prompt:
+
+```bash
+ssh -o BatchMode=yes -o PreferredAuthentications=publickey -o StrictHostKeyChecking=yes gaas "id -un; hostname -f"
+```
+
+Use your actual alias and confirm the expected GAAS account and host identity.
+Handle any necessary key unlocking or host trust yourself. Never share the
+private key or password with the agent, and never automate password entry
+(`sshpass` or similar). Your agent handles no credentials.
 
 ## Step 5 — Verify with the Stage 1 checkpoint
 
 Once the alias works from the **same local runtime your agent uses**, the
-agent records the confirmed connection values and runs the SSH checkpoint.
-With your input it writes `ssh.json` ([exact fields in VALIDATION.md](VALIDATION.md)):
+agent asks for your working SSH alias, confirmation of key-based authentication,
+and the expected GAAS username and approved login hostname(s). It records the
+confirmed connection values and runs the SSH checkpoint without inspecting
+SSH configuration or authentication files. With your input it writes `ssh.json` ([exact fields in VALIDATION.md](VALIDATION.md)):
 
 ```json
 {
@@ -317,9 +342,11 @@ python3 -m gaas_truth_tree checkpoint my-project 1
 
 The software opens a fresh, non-interactive, public-key-only SSH session and
 verifies authentication, the remote account/host identity, and a harmless
-probe command. If the checkpoint fails, read the named subtest diagnostics
-(`SSH-01…03`), correct the underlying cause, and rerun the checkpoint; every
-attempt is retained in the project record.
+probe command. If the checkpoint fails, the agent explains the named subtest
+diagnostics (`SSH-01…03`) and waits for you to correct any SSH setup or host
+trust problem personally. Reconfirm changed connection details, record updated
+inputs if needed, and rerun the checkpoint; every attempt is retained in the
+project record. Do not bypass a failed checkpoint or weaken SSH restrictions.
 
 ---
 

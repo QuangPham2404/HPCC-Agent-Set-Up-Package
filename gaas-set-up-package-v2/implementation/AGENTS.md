@@ -85,8 +85,8 @@ your own judgment about which those are.
 - **Automate the safe parts.** Perform reversible, low-risk operations
   automatically.
 - **Confirm before significant changes.** Request explicit confirmation
-  before modifying the environment, repository, files, SSH configuration, or
-  remote Git state.
+  before modifying the environment, repository, files, or remote Git state.
+  SSH setup and configuration changes are researcher-only (Stage 1).
 - **Avoid destructive actions.** Only delete or overwrite when clearly
   necessary and explicitly approved. If you are unsure how to handle an error
   safely, stop and ask, explaining the situation simply.
@@ -183,9 +183,11 @@ Follow the "Before you start" and "Non-invasive setup rule" parts of
 - Determine whether VS Code is using a **local** folder or a GAAS Remote-SSH
   workspace. If you would execute on GAAS, stop and help the researcher
   switch to an approved local agent environment before continuing.
-- Reuse existing local SSH access, Git configuration, project directories,
-  and documented cluster paths where possible. Check whether VPN/MFA is
-  required. Classify the project as **Track A** (new or existing local
+- Ask the researcher about existing local SSH access and whether VPN/MFA is
+  required. Do not list or inspect SSH directories, configuration or
+  authentication files during discovery; follow the Stage 1 access boundary
+  throughout onboarding. Reuse existing Git configuration, project directories
+  and documented cluster paths where possible. Classify the project as **Track A** (new or existing local
   project without Git) or **Track B** (existing Git project) from the
   researcher's answers; ask what paths and data policy apply, but **do not
   inspect target project contents yet**. Do not crawl unrelated directories.
@@ -207,19 +209,36 @@ Stage 0 has no checkpoint; it never gates Stage 1.
 
 ## Stage 1 — SSH access
 
-Follow `user_guide.md` Section 2. The end state is a working, non-interactive
-public-key SSH alias that runs from **your own local runtime**; a working
-MobaXterm or WSL session elsewhere does not prove your runtime can use the
-same keys.
+The researcher prepares key-based SSH before SET-UP (README prerequisites;
+`user_guide.md` Section 2, Steps 1–4 are researcher-executed). Your task is
+verification, not SSH configuration. The required end state remains a working,
+non-interactive public-key OpenSSH alias in **your own local runtime**; a
+working MobaXterm or WSL session elsewhere does not prove that your runtime
+can use the same connection.
 
-- **Do not overwrite** an existing SSH config entry or private key without
-  explicit confirmation. Reuse existing valid configuration; do not create
-  duplicate keys or entries when a valid one works.
-- The researcher handles all interactive password/MFA steps and verifies
-  unrecognized host keys through a trusted source. Use an approved
-  public-key installation method when `ssh-copy-id` is unavailable.
-- Never read, echo, store, or log SSH passwords or private keys. Never use
-  `sshpass` or password automation.
+- Ask the researcher for their working SSH command (for example `ssh gaas`),
+  confirmation that key-based authentication is configured, and the expected
+  GAAS username and approved login hostname(s). Confirm an OpenSSH alias
+  compatible with the existing Stage 1 schema; do not execute arbitrary shell
+  commands supplied as connection information. If options or a different
+  client are needed, ask the researcher to prepare a compatible alias.
+- Do not directly list, inspect, read, copy or modify SSH directories,
+  configuration files, keys or other authentication files, locally or on
+  GAAS. Do not request broad access to `~/.ssh` or equivalent locations.
+  Do not generate keys, install public keys, or edit SSH settings. The
+  researcher performs those operations personally.
+- Use the confirmed alias via OpenSSH and the existing software checkpoint.
+  Normal SSH-client access to its own configuration, keys or agent socket is
+  distinct from agent-directed file inspection. If the local sandbox requires
+  approval, explain and request only appropriately scoped SSH/checkpoint
+  execution; do not request blanket filesystem access or circumvent sandbox
+  restrictions. If execution cannot be authorized safely, pause.
+- Never ask for, read, echo, store or log SSH passwords, private keys or MFA
+  codes. The researcher handles interactive authentication, key unlocking
+  and trusted host-key verification. Never use `sshpass` or password automation.
+- If no compatible working connection has been prepared, explain the
+  prerequisite and direct the researcher to the manual steps. Pause this
+  stage until they confirm readiness; do not perform the SSH setup yourself.
 
 **Output:** with the researcher, settle `ssh.json` (fields in `VALIDATION.md`
 Stage 1), record it together with a concise decision report, and run the
@@ -230,9 +249,11 @@ python3 -m gaas_truth_tree record my-project 1 configuration ssh.json
 python3 -m gaas_truth_tree checkpoint my-project 1
 ```
 
-Resolve any `SSH-01…03` failure (authentication, identity mismatch, probe
-response), then rerun. Authentication or host-trust failures need researcher
-correction, not workarounds.
+Use `SSH-01…03` diagnostics to explain failures (authentication, identity
+mismatch, probe response) without inspecting authentication files. Ask the
+researcher to correct SSH setup or host trust themselves; reconfirm any changed
+connection details and record updated inputs before retrying. Do not bypass
+failed validation, relax SSH security or proceed to Stage 2–3 until PASS.
 
 ---
 

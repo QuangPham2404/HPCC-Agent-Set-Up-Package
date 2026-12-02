@@ -85,17 +85,15 @@ Update the GAAS copy by fast-forward only. Stop on divergence and preserve exist
 
 ## 1. SSH access
 
-The example below uses SSH alias from the `gaas-config` block with OpenSSH
-**for illustration only**. Use the **actual working SSH connection** recorded
-there. Reuse the approved client/key/username/port settings rather than
-changing working SSH configuration to match the example:
-
-```sshconfig
-Host gaas
-    HostName <gaas-login-host>
-    User <your_gaas_username>
-    IdentityFile ~/.ssh/id_ed25519
-```
+Use the **actual working OpenSSH alias** recorded in the `gaas-config` block.
+The researcher manages SSH setup and authentication. Do not directly list,
+inspect, read, copy or modify SSH directories, configuration files, keys or
+other authentication files, locally or on GAAS; do not request broad access to
+`~/.ssh`. Do not generate or install keys or change SSH settings. OpenSSH may
+use its normal authentication resources for approved commands. If connection
+or sandbox execution fails, explain the problem and ask the researcher to
+resolve it personally; seek only appropriately scoped execution permission,
+not blanket filesystem access, and never circumvent the sandbox.
 
 Authentication uses an SSH key; a local key passphrase, MFA challenge, or
 other user-managed authentication step may still apply, depending on the

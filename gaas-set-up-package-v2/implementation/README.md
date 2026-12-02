@@ -58,6 +58,37 @@ workflow, an approved shared Git repository that both your computer and GAAS
 can access by approved means. No installation step is required: the software
 runs from this folder with `python3 -m gaas_truth_tree <command>`.
 
+### Set up key-based SSH access before SET-UP
+
+Prepare a working OpenSSH connection to GAAS yourself, before starting the
+agent-assisted setup. If you already have a working key-based alias (for
+example `ssh gaas`), reuse it. Otherwise, follow [Section 2 of the manual
+guide](user_guide.md#2-set-up-key-based-ssh-access), Steps 1–4, in your own
+local terminal: select or generate a key, install only the public key using
+an approved procedure, and configure an alias. Never overwrite an existing
+key or share a private key, password or MFA code with the agent.
+
+From the same local environment your agent will use (for example WSL rather
+than a separate Windows SSH client), verify the alias yourself. Complete any
+required VPN, key unlocking and trusted host-key checks personally. For an
+existing trusted alias, a non-interactive check is:
+
+```bash
+ssh -o BatchMode=yes -o PreferredAuthentications=publickey -o StrictHostKeyChecking=yes gaas "id -un; hostname -f"
+```
+
+Substitute your actual alias. Confirm the returned account and hostname are
+those approved for your GAAS connection. If it fails, resolve the connection
+in your own terminal first; the Stage 1 software checkpoint independently
+verifies fresh public-key authentication during onboarding.
+
+The agent will ask for your working alias, confirmation of key-based access
+and the expected GAAS identity, not access to your SSH directory. OpenSSH
+itself may still need its normal authentication resources; an appropriately
+scoped permission to run SSH is distinct from permission for the agent to
+inspect those files. If execution is blocked, do not grant blanket directory
+access or weaken your sandbox merely to complete setup.
+
 ---
 
 ## Download only this package (without Git history)
@@ -137,8 +168,8 @@ about an approved path.
 
 4. Answer the agent's questions. These are not a fixed questionnaire; the
    agent asks only what it needs, such as:
-   * your GAAS account and login details;
-   * your existing SSH setup (if any);
+   * your working key-based OpenSSH alias (for example `ssh gaas`) and
+     expected GAAS username and login hostname(s), not credentials;
    * where your project currently lives and whether it uses Git;
    * which files and folders belong to the project, and whether large
      datasets or results should stay only on GAAS;
