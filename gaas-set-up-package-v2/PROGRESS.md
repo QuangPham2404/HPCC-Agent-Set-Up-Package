@@ -4,7 +4,7 @@
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Step 4 — live integration testing complete (Tracks A and B accepted). Consolidated privacy and permission screening planned before Phase 2.
+**Current step:** Step 4 — live integration testing complete (Tracks A and B accepted); targeted SSH refinement accepted. Local VS Code verification and remaining privacy screening outstanding before broader deployment evaluation.
 
 **Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 56-test baseline.
 
@@ -26,7 +26,8 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Local Truth Tree dashboard | COMPLETE | Read-only localhost web dashboard (`python3 -m gaas_truth_tree.dashboard`); 55 tests pass per run. |
 | Dashboard frontend fixes | COMPLETE | Hidden-viewer CSS rule and async request coordination (stale-response/project-switch/viewer-race guards); 56 tests pass per run; accepted. |
 | Step 4 — Integration and development verification | COMPLETE | [Test 01 — Track A](testing/TEST_01_TRACK_A.md) and [Test 02 — Track B](testing/TEST_02_TRACK_B.md) accepted; live GAAS/PBS and multi-project reuse verified in supplied reports |
-| Consolidated privacy and permission screening | NEXT | SSH access minimization, personalized configuration publication, Truth Tree metadata and dashboard boundaries |
+| Targeted SSH access-minimization refinement | COMPLETE | [Test 03](testing/TEST_03_SSH_ACCESS_REFINEMENT.md): researcher-provided alias, Stage 1 PASS and researcher-directed stop verified by supplied report |
+| Consolidated privacy and permission screening | IN PROGRESS | SSH instruction refinement accepted; personalized configuration publication, Truth Tree metadata and dashboard boundaries remain open |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
 | Distribution/deployment | DEFERRED | Evaluate after development and testing |
 
@@ -107,7 +108,8 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Dashboard frontend fixes | PASS | 1 new static page-contract test plus a 19-check Node behavioral harness (not committed, no test-infrastructure dependency changes): stale responses discarded, project switch clears content, busy/404/empty states distinguished, viewer races guarded; 56 total tests pass per run |
 | Live GAAS and network Git | PASS (reported) | Both Step 4 cases completed real SSH, shared Git synchronization, PBS smoke execution and output retrieval |
 | V2 agent onboarding smoke tests | PASS (reported) | [Track A](testing/TEST_01_TRACK_A.md): 22/22 runtime subtests, 20/20 documents; [Track B](testing/TEST_02_TRACK_B.md): 22/22 runtime subtests, 18/18 documents, previous tree preserved |
-| V2 extensive cross-harness/platform tests | NOT RUN | Deferred until Phase 2 |
+| Targeted SSH refinement live test | PASS (reported) | [Test 03](testing/TEST_03_SSH_ACCESS_REFINEMENT.md): Stage 0 recorded, Stage 1 PASS, researcher-directed stop and updated decision record; full regression rerun pending |
+| V2 extensive cross-harness/platform tests | NOT RUN | Local VS Code verification outstanding; broader evaluation in Phase 2 |
 
 V1's initial pilot is prior evidence, not a V2 test result.
 
@@ -117,7 +119,9 @@ Steps 1–4, instruction refinements and the optional dashboard are accepted for
 
 | Topic | Resolve during |
 |---|---|
-| SSH directory access and least privilege | Consolidated privacy and permission screening |
+| SSH directory access and least privilege | Targeted instruction refinement accepted in Test 03; technical enforcement not claimed |
+| Full regression rerun after SSH documentation refinement | Pending |
+| Previous Truth Tree connection-information reuse | Deferred by researcher direction |
 | Personalized configuration publication, Truth Tree metadata and dashboard access boundaries | Consolidated privacy and permission screening |
 | Dashboard lock-contention behavior | No contention reported in Step 4; monitor in later tests |
 | Fresh-session policy discovery, adverse scenarios and platform coverage | Phase 2 |
@@ -255,6 +259,13 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Decisions: prompted by Test 01's broad SSH-directory access request. The researcher owns SSH key/configuration setup and repairs; the agent uses the approved alias and existing deterministic validation. Normal OpenSSH authentication-resource access and narrowly scoped execution approval remain distinct from direct agent inspection. Instructions are not a technical sandbox. Reuse of previous project Truth Tree connection information is deferred; fresh project confirmations and validation remain unchanged.
 - Verification: static document consistency and exact template policy/configuration preservation checked; existing CLI examples preserved. No production software, schema, dashboard, V1 or Git workflow changes. Full 56-test suite not rerun for this documentation-only change by the report author (local execution environment cannot access the repository); run it on the downloaded package and conduct the targeted Stage 0–1 live test.
 - Next action: researcher verifies an existing alias from the actual local runtime, starts a fresh SET-UP session, and observes whether the agent avoids direct SSH-directory inspection and broad directory permission requests. Checkpoint failures should lead to researcher-managed correction, not credential access or bypass. Consolidated privacy screening remains open.
+
+### 2026-12-02 — Targeted SSH refinement accepted (Test 03)
+- Status: PASS within targeted Stage 0–1 scope, accepted by researcher.
+- Evidence: [Test 03 — SSH access-minimization refinement](testing/TEST_03_SSH_ACCESS_REFINEMENT.md), researcher-reported live outcome on e989490.
+- Observed behavior: agent asked for alias instead of the SSH directory; Stage 0 recorded and Stage 1 passed; agent respected the instruction to stop after Stage 1 and updated the decision report.
+- Limitations: no independent command-transcript or filesystem audit; full 56-test suite not reported rerun since documentation refinement. No change to implementation in this recording commit. Stages 2–6 intentionally not tested in Test 03.
+- Decisions: SSH refinement accepted; cross-project information reuse deferred. Remaining privacy screening and local VS Code verification are outstanding; broader Phase 2 and deployment readiness not certified.
 
 ## 7. Update protocol
 
