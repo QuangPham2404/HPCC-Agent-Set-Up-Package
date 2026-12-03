@@ -4,7 +4,7 @@
 
 **Current phase:** Phase 1 functional development complete — release preparation and deployment-method planning next
 
-**Current step:** Representative CLI and native Windows VS Code testing complete for Tracks A and B, on researcher-reported evidence. Next: discuss deployment/distribution method and targeted user-experience improvements (if applicable), then brief the senior supervisor and agree on subsequent deployment testing. Remaining privacy screening and full WSL regression rerun are open release-readiness items.
+**Current step:** Representative CLI and native Windows VS Code testing complete for Tracks A and B; private GitHub onboarding also passed on researcher-reported evidence. Private repository support through researcher-managed, approved Git authentication is resolved for V2 without production logic changes. Next: discuss deployment/distribution method and targeted user-experience improvements (if applicable), then brief the senior supervisor and agree on subsequent deployment testing. Remaining privacy screening and full WSL regression rerun are open release-readiness items.
 
 **Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 58-test suite; native Windows standard and optimized runs each passed 44 tests with 14 intentional skips; full WSL rerun pending.
 
@@ -28,7 +28,8 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Step 4 — Integration and development verification | COMPLETE | [Test 01 — Track A](testing/TEST_01_TRACK_A.md) and [Test 02 — Track B](testing/TEST_02_TRACK_B.md) accepted; live GAAS/PBS and multi-project reuse verified in supplied reports |
 | Targeted SSH access-minimization refinement | COMPLETE | [Test 03](testing/TEST_03_SSH_ACCESS_REFINEMENT.md): researcher-provided alias, Stage 1 PASS and researcher-directed stop verified by supplied report |
 | Native Windows / VS Code smoke tests | COMPLETE | Researcher reports both Tracks A and B completed; ACL fix effective, optional Windows SSH prompt worked in B, authorization behavior accepted; Windows regression 44 passed, 14 skipped per mode |
-| Stage 5 discovery-choice refinement | COMPLETE (implemented) | [8338d3f](https://github.com/QuangPham2404/HPCC-Agent-Set-Up-Package/commit/8338d3fcc369831afa6fd4cf1ffebafe44fd3107): explicitly offer reference linking before manual fallback; not separately live-tested |
+| Stage 5 discovery-choice refinement | COMPLETE | [8338d3f](https://github.com/QuangPham2404/HPCC-Agent-Set-Up-Package/commit/8338d3fcc369831afa6fd4cf1ffebafe44fd3107): explicit linking suggestion observed in Test 06 (researcher-reported) |
+| Private GitHub repository support | COMPLETE | Test 06 passed using researcher-prepared SSH authentication and the unchanged shared-Git workflow; earlier authentication/privacy and discovery refinements observed to work |
 | Deployment-method planning and targeted UX review | NEXT | Discuss distribution/install/update approach, researcher experience and essential release-readiness items; prepare senior briefing before wider testing |
 | Consolidated privacy and permission screening | IN PROGRESS | SSH instruction refinement accepted; personalized configuration publication, Truth Tree metadata and dashboard boundaries remain open |
 | Phase 2 — Extensive product testing | NOT STARTED | Representative A/B CLI and VS Code tests brought forward into development; wider evaluation scope and deployment pilot to be agreed after senior briefing |
@@ -114,6 +115,7 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Targeted SSH refinement live test | PASS (reported) | [Test 03](testing/TEST_03_SSH_ACCESS_REFINEMENT.md): Stage 0 recorded, Stage 1 PASS, researcher-directed stop and updated decision record |
 | Native Windows VS Code Track A | PASS (reported) | Test 04: completed after Windows ACL fix and explicitly approved SSH execution workaround |
 | Native Windows VS Code Track B | PASS (reported) | Test 05: optional Windows SET-UP prompt worked without conflict; safe approval behavior and adaptation; discovery-choice ambiguity corrected in instructions afterward |
+| Private GitHub onboarding | PASS (reported) | Test 06: successful private-repository setup; agent asked for existing SSH alias without requesting access to SSH directory, confirmed key setup, and suggested linking persistent instructions |
 | Updated native Windows regression | PASS with skips | 58 discovered; 44 passed, 14 skipped, zero failures/errors per standard and optimized run (3.13.12); full WSL run and post-documentation regression pending |
 | V2 extensive cross-harness/platform tests | PARTIAL | Codex WSL CLI and native Windows VS Code A/B smoke cases complete; other harnesses, macOS and broader adverse/failure scenarios not yet evaluated |
 
@@ -302,6 +304,12 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Agent-facing changes: only applicable references and credential boundaries in AGENTS.md and the persistent instruction template are revised. Agents use researcher-prepared approved access, pause when it is unavailable, and do not provision or inspect authentication resources. No visibility-specific branch in agent workflow; canonical policy block, schemas, validation software, dashboard and stages unchanged.
 - Policy boundary: no HPCC approval for new GAAS-side credential storage is inferred. The guide conditions any enrollment on HPCC and repository-owner approval, prefers least-privilege read-only deploy keys where appropriate and permits account-level keys only if expressly authorized. No private keys copied across machines, forwarded agents or token workarounds.
 - Verification: existing validator source supports credential-free SSH/HTTPS remote URLs and non-interactive read checks on both sides. This refinement does not establish private repository end-to-end success. Targeted private-repository onboarding, current regression suite and consolidated privacy review remain pending before pilot qualification.
+
+### 2026-12-03 — Test 06: private GitHub onboarding accepted
+- Status: PASS (researcher-reported). The researcher reports successful private GitHub onboarding after the prerequisite and agent-instruction refinements. Private GitHub access is resolved for V2 using the existing shared-Git workflow and researcher-prepared authentication; no rsync/scp mode or production software change is needed for this supported case.
+- Observed behavior: the agent asked for the existing SSH alias without requesting access to the SSH directory, confirmed whether SSH keys were already set up, and proactively suggested linking the installed persistent agent instructions (researcher described the link target as README). These observations support acceptance of the SSH privacy, prerequisite-confirmation and discovery-choice refinements. The exact discovery file and mechanism were not independently inspected; do not infer fresh-session instruction loading.
+- Evidence limits: overall test success and qualitative behavior reported by the researcher. No independent inspection of the run's Truth Tree, individual checkpoint counts, PBS outputs or regression logs was supplied for this test. Existing policy requirements for GAAS-side authentication remain in force; this success does not establish institutional approval for all credential-storage arrangements.
+- Next direction: close the representative functional testing milestone and proceed to deployment-method planning and targeted UX screening. Current regression rerun, consolidated privacy/permission review and broader pilot qualification remain open release-readiness items.
 
 ## 7. Update protocol
 
