@@ -431,11 +431,14 @@ Follow `user_guide.md` Sections 5–6.
     Record no secrets. Keep the canonical policy block unchanged.
   - Do not fix workload PBS execution directories or job-script paths in the
     file; they are optional context at most, decided per workload later.
-- Agree on the discovery mechanism with the researcher: the built-in
-  **manual-read** marker (default), or a **reference link** in an approved
-  project instruction file such as `AGENTS.md` (exact formats in
-  `user_guide.md` Section 6 and `VALIDATION.md` Stage 5). Do not assume a
-  specific harness supports a specific mechanism; verify where practical.
+- **Explicitly ask the researcher** whether they would like to link the
+  installed `gaas_agent_instructions.md` from their project's `AGENTS.md` or
+  equivalent agent instruction file. Use a **reference link** in the approved
+  project instruction file if the researcher agrees and the mechanism is
+  supported; use the built-in **manual-read** marker if they decline or
+  reference-based discovery is unsupported (exact formats in `user_guide.md`
+  Section 6 and `VALIDATION.md` Stage 5). Do not assume a specific harness
+  supports a specific mechanism; verify where practical.
 - Preview the proposed project-local changes to the researcher and obtain
   approval before replacing any file.
 
