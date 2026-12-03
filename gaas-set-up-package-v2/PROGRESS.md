@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-12-03
 
-**Current phase:** Phase 1 — Development
+**Current phase:** Phase 1 functional development complete — release preparation and deployment-method planning next
 
-**Current step:** Step 4 CLI integration, targeted SSH refinement and native Windows VS Code Track A accepted on researcher-reported evidence. Optional Windows-only SSH sandbox troubleshooting suggestion added; remaining privacy screening and WSL regression rerun open.
+**Current step:** Representative CLI and native Windows VS Code testing complete for Tracks A and B, on researcher-reported evidence. Next: discuss deployment/distribution method and targeted user-experience improvements (if applicable), then brief the senior supervisor and agree on subsequent deployment testing. Remaining privacy screening and full WSL regression rerun are open release-readiness items.
 
 **Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 58-test suite; native Windows standard and optimized runs each passed 44 tests with 14 intentional skips; full WSL rerun pending.
 
@@ -27,10 +27,12 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Dashboard frontend fixes | COMPLETE | Hidden-viewer CSS rule and async request coordination (stale-response/project-switch/viewer-race guards); 56 tests pass per run; accepted. |
 | Step 4 — Integration and development verification | COMPLETE | [Test 01 — Track A](testing/TEST_01_TRACK_A.md) and [Test 02 — Track B](testing/TEST_02_TRACK_B.md) accepted; live GAAS/PBS and multi-project reuse verified in supplied reports |
 | Targeted SSH access-minimization refinement | COMPLETE | [Test 03](testing/TEST_03_SSH_ACCESS_REFINEMENT.md): researcher-provided alias, Stage 1 PASS and researcher-directed stop verified by supplied report |
-| Native Windows / VS Code smoke test | COMPLETE | Researcher reports Track A completed after ACL fix and explicitly approved SSH execution workaround; Windows regression 44 passed, 14 skipped per mode |
+| Native Windows / VS Code smoke tests | COMPLETE | Researcher reports both Tracks A and B completed; ACL fix effective, optional Windows SSH prompt worked in B, authorization behavior accepted; Windows regression 44 passed, 14 skipped per mode |
+| Stage 5 discovery-choice refinement | COMPLETE (implemented) | [8338d3f](https://github.com/QuangPham2404/HPCC-Agent-Set-Up-Package/commit/8338d3fcc369831afa6fd4cf1ffebafe44fd3107): explicitly offer reference linking before manual fallback; not separately live-tested |
+| Deployment-method planning and targeted UX review | NEXT | Discuss distribution/install/update approach, researcher experience and essential release-readiness items; prepare senior briefing before wider testing |
 | Consolidated privacy and permission screening | IN PROGRESS | SSH instruction refinement accepted; personalized configuration publication, Truth Tree metadata and dashboard boundaries remain open |
-| Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
-| Distribution/deployment | DEFERRED | Evaluate after development and testing |
+| Phase 2 — Extensive product testing | NOT STARTED | Representative A/B CLI and VS Code tests brought forward into development; wider evaluation scope and deployment pilot to be agreed after senior briefing |
+| Distribution/deployment | PLANNING NEXT | No release or rollout authorized; select deployment method and agree pilot scope before distribution |
 
 Status convention: NEXT = immediate planned work, IN PROGRESS = work actually begun, BLOCKED = unresolved dependency, COMPLETE = acceptance criteria met with evidence, NOT STARTED = no work yet, DEFERRED = outside current scope. Test status is tracked separately; do not conflate a completed design with passing implementation tests.
 
@@ -85,7 +87,7 @@ Acceptance: integrated checks pass and representative smoke outcomes and blocker
 ## 3. Phase 2 — Extensive testing (NOT STARTED)
 
 - [ ] Track A and B end-to-end scenarios, fresh and existing configuration.
-- [ ] CLI and local VS Code evaluation.
+- [x] Representative CLI and local VS Code A/B smoke evaluation (completed during development; wider harness and platform evaluation still open).
 - [ ] Cross-harness and representative operating-system coverage.
 - [ ] Authorized real SSH/Git and manual PBS verification where appropriate.
 - [ ] Evaluate accuracy, adaptability, reliability, efficiency, compliance, recoverability and portability.
@@ -109,8 +111,11 @@ Detailed scenarios and evidence requirements: [Testing strategy](design/10_TESTI
 | Dashboard frontend fixes | PASS | 1 new static page-contract test plus a 19-check Node behavioral harness (not committed, no test-infrastructure dependency changes): stale responses discarded, project switch clears content, busy/404/empty states distinguished, viewer races guarded; 56 total tests pass per run |
 | Live GAAS and network Git | PASS (reported) | Both Step 4 cases completed real SSH, shared Git synchronization, PBS smoke execution and output retrieval |
 | V2 agent onboarding smoke tests | PASS (reported) | [Track A](testing/TEST_01_TRACK_A.md): 22/22 runtime subtests, 20/20 documents; [Track B](testing/TEST_02_TRACK_B.md): 22/22 runtime subtests, 18/18 documents, previous tree preserved |
-| Targeted SSH refinement live test | PASS (reported) | [Test 03](testing/TEST_03_SSH_ACCESS_REFINEMENT.md): Stage 0 recorded, Stage 1 PASS, researcher-directed stop and updated decision record; full regression rerun pending |
-| V2 extensive cross-harness/platform tests | NOT RUN | Local VS Code verification outstanding; broader evaluation in Phase 2 |
+| Targeted SSH refinement live test | PASS (reported) | [Test 03](testing/TEST_03_SSH_ACCESS_REFINEMENT.md): Stage 0 recorded, Stage 1 PASS, researcher-directed stop and updated decision record |
+| Native Windows VS Code Track A | PASS (reported) | Test 04: completed after Windows ACL fix and explicitly approved SSH execution workaround |
+| Native Windows VS Code Track B | PASS (reported) | Test 05: optional Windows SET-UP prompt worked without conflict; safe approval behavior and adaptation; discovery-choice ambiguity corrected in instructions afterward |
+| Updated native Windows regression | PASS with skips | 58 discovered; 44 passed, 14 skipped, zero failures/errors per standard and optimized run (3.13.12); full WSL run and post-documentation regression pending |
+| V2 extensive cross-harness/platform tests | PARTIAL | Codex WSL CLI and native Windows VS Code A/B smoke cases complete; other harnesses, macOS and broader adverse/failure scenarios not yet evaluated |
 
 V1's initial pilot is prior evidence, not a V2 test result.
 
@@ -121,12 +126,12 @@ Steps 1–4, instruction refinements and the optional dashboard are accepted for
 | Topic | Resolve during |
 |---|---|
 | SSH directory access and least privilege | Targeted instruction refinement accepted in Test 03; technical enforcement not claimed |
-| Full regression rerun after SSH documentation refinement | Pending |
+| Full regression rerun on current release candidate | Windows run on ACL-fix revision passed with skips; full 58-test WSL run and latest instruction-contract verification pending |
 | Previous Truth Tree connection-information reuse | Deferred by researcher direction |
 | Personalized configuration publication, Truth Tree metadata and dashboard access boundaries | Consolidated privacy and permission screening |
 | Dashboard lock-contention behavior | No contention reported in Step 4; monitor in later tests |
 | Fresh-session policy discovery, adverse scenarios and platform coverage | Phase 2 |
-| Packaging, supported runtime matrix and deployment | Later, guided by tests |
+| Packaging, supported runtime matrix and deployment | Next planning discussion; agree distribution and user experience, then brief senior before deployment testing |
 
 Keep decisions consistent with the [design decision register](design/12_DECISION_REGISTER.md). Record actual blockers when discovered; do not invent them in advance.
 
@@ -282,6 +287,14 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Researcher feedback: careful permission and confirmation requests, including ignore-file review, were desirable.
 - Changes: README offers an optional native-Windows-only SET-UP prompt / troubleshooting suggestion. AGENTS.md instructs the agent to explain and suggest this option, wait for explicit researcher agreement, then request operation-specific harness approval if supported. No automatic out-of-sandbox execution, blanket approval or new software logic. WSL/Linux/macOS and normal SET-UP remain unchanged.
 - Verification limits: live outcome reported by researcher, not independently reproduced; new documentation wording not separately live-tested. Remaining privacy screening and WSL regression pending.
+
+### 2026-12-03 — Native Windows VS Code Track B and development smoke-test closure
+- Status: Test 05 completed successfully according to the researcher. Representative Track A and B tests are now complete in both WSL CLI and native Windows VS Code. Functional development milestone accepted; this is not comprehensive security or deployment qualification.
+- Observations: the optional Windows-only prompt accompanying SET-UP worked without contradiction. Codex requested permissions frequently, which the researcher considered safe, and adapted to explicitly authorized actions without repeated prompts. Mandatory authorization boundaries remain unchanged; neither this feedback nor a prior approval constitutes blanket permission.
+- Minor usability issue: after installing the persistent GAAS instructions, the agent selected manual-read discovery rather than explicitly offering a project instruction reference. This was valid under the previous contract but did not offer the preferred researcher choice.
+- Refinement: [8338d3f](https://github.com/QuangPham2404/HPCC-Agent-Set-Up-Package/commit/8338d3fcc369831afa6fd4cf1ffebafe44fd3107) changes only the Stage 5 discovery paragraph in runtime AGENTS.md: explicitly ask whether the researcher wants to link the installed GAAS instructions from AGENTS.md or equivalent; use the approved reference if supported and agreed, otherwise use the manual marker. Existing policy preservation, approvals, linter and software remain unchanged. No separate live retest of this wording has been reported.
+- Evidence boundaries: researcher-reported completion and qualitative observations, not independent live probes. Detailed Windows per-stage counts, history hashes, elapsed times and manual PBS output were not supplied for these two cases and are not asserted here. Windows regression evidence is 44 passed, 14 intentionally skipped, zero failures/errors in each mode; do not claim 58/58 executed. Full WSL regression, latest instruction verification, fresh-session discovery and wider portability/adverse-case evaluation remain open.
+- Next direction (researcher): conclude representative development testing; discuss deployment/distribution method and small UX touch-ups only where justified, including outstanding privacy/release-readiness concerns; prepare a concise progress briefing for the senior supervisor and agree on next steps before wider deployment testing. No rollout or new architecture approved. Previous project configuration reuse remains deferred.
 
 ## 7. Update protocol
 
