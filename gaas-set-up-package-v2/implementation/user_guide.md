@@ -64,6 +64,7 @@ or inspect everything manually.
 | File | Purpose |
 | --- | --- |
 | [`README.md`](README.md) | Researcher entry point: prerequisites, quick start, your role. |
+| [`PREREQ.md`](PREREQ.md) | One-time SSH and GitHub authentication guide for all three connections. |
 | [`AGENTS.md`](AGENTS.md) | Onboarding instructions for your agent. Tell it `SET-UP` and it follows this file. |
 | `user_guide.md` | This guide: manual procedures and reference for the supported workflow. |
 | [`gaas_agent_instructions.md`](gaas_agent_instructions.md) | Template for the persistent project policy installed into your project. |
@@ -83,6 +84,8 @@ On your **local computer** (not GAAS):
 
 Live checkpoint validation also needs an authorized GAAS account and an
 approved shared Git repository reachable from both your computer and GAAS.
+Prepare the reusable connections yourself using [PREREQ.md](PREREQ.md)
+before SET-UP. SSH is the recommended standard for cluster and Git access.
 The software runs from this package folder with
 `python3 -m gaas_truth_tree <command>` and needs no installation step.
 
@@ -102,7 +105,7 @@ hand. Never write project-specific paths, credentials, Git remotes,
 configuration, logs, or generated instructions anywhere else in this package.
 Project-specific changes belong in the confirmed research project or in
 separately approved user configuration locations. SSH configuration and
-key management are researcher-only prerequisites (Section 2).
+key management are researcher-only prerequisites ([PREREQ.md](PREREQ.md)).
 
 Your research project may be outside the folder where your agent starts. The
 location and permission checkpoint in Section 3 handles this transition.
@@ -203,119 +206,18 @@ settings are changed only by you, not by the agent.
 
 # 2. Set Up Key-Based SSH Access
 
-Key-based SSH authentication is a researcher prerequisite for agent-assisted
-SET-UP. **Steps 1–4 are for you to perform in your own local terminal, not
-for the agent to execute.** If a working key-based OpenSSH alias already
-exists in the agent's local runtime, skip key creation and configuration and
-verify the existing connection. Step 5 is the agent-assisted software check.
+## Steps 1–4 — Prepare the connections yourself
 
-The agent may explain these steps and help interpret checkpoint diagnostics,
-but must not directly list, inspect, read, copy or modify SSH directories,
-configuration files, keys or authentication files, request broad access to
-`~/.ssh`, generate keys, or install public keys. OpenSSH itself may use its
-normal authentication resources when executing an approved connection. If
-sandbox permission is needed, scope it to the approved SSH or checkpoint
-execution; do not grant blanket directory access or weaken the sandbox.
+Follow [PREREQ.md](PREREQ.md) before SET-UP: Section 1 covers key-based
+OpenSSH access from your local runtime to GAAS; Sections 2–3 cover GitHub
+authentication from your local computer and GAAS. Reuse working connections.
+Complete any VPN, host-key verification, credential enrollment or key
+unlocking yourself. The agent may explain the instructions but must not
+inspect or modify authentication files, manage credentials or request broad
+access to SSH directories.
 
-## Step 1 — Check whether you already have an SSH key
-
-**Environment note:** The commands below assume an OpenSSH client.
-Windows/PowerShell, WSL, MobaXterm, and local VS Code may use different SSH
-clients or key locations. Check what *your agent* can invoke, not just what
-works in your terminal. If `ssh-copy-id` is unavailable, you will need an
-approved procedure to install only the **public** key on GAAS. You must
-complete password/MFA prompts yourself; your agent must never record or
-automate them. Verify an unfamiliar server host-key fingerprint through a
-trusted cluster-admin source before accepting it.
-
-On your local computer, run:
-
-```bash
-ls ~/.ssh
-```
-
-Look for files such as:
-
-```text
-id_ed25519
-id_ed25519.pub
-```
-
-If you already have an SSH key that you want to use for GAAS, you may use it.
-Otherwise, generate a new one.
-
-## Step 2 — Generate an SSH key
-
-Run locally:
-
-```bash
-ssh-keygen -t ed25519
-```
-
-Follow the prompts yourself. Choose an unused filename if the default key
-already exists; never overwrite an existing key. This normally creates:
-
-```text
-~/.ssh/id_ed25519       Private key
-~/.ssh/id_ed25519.pub   Public key
-```
-
-Keep the **private key** on your own computer. Do not upload or share it.
-
-## Step 3 — Add the public key to GAAS
-
-Use the appropriate GAAS login address:
-
-```bash
-ssh-copy-id -i ~/.ssh/id_ed25519.pub <username>@<gaas-host>
-```
-
-Use the public key corresponding to your chosen key (adjust the example path
-if necessary). You may be asked for your GAAS password during this initial setup. Afterwards,
-**test manually**:
-
-```bash
-ssh <username>@<gaas-host>
-```
-
-You should now be able to authenticate using your SSH key.
-
-## Step 4 — Configure a simple SSH alias
-
-To make cluster access easier for both you and your agent, configure an SSH
-alias. Edit `~/.ssh/config` yourself and add a non-conflicting entry, using
-the actual identity file you chose:
-
-```sshconfig
-Host gaas
-    HostName <gaas-host>
-    User <username>
-    IdentityFile ~/.ssh/id_ed25519
-```
-
-For **manual, interactive terminal use**, you can now connect using:
-
-```bash
-ssh gaas
-```
-
-Your agent executes individual commands remotely instead:
-
-```bash
-ssh gaas "hostname"
-```
-
-Before starting SET-UP, verify from the same local runtime as the agent that
-the trusted alias works without an interactive authentication prompt:
-
-```bash
-ssh -o BatchMode=yes -o PreferredAuthentications=publickey -o StrictHostKeyChecking=yes gaas "id -un; hostname -f"
-```
-
-Use your actual alias and confirm the expected GAAS account and host identity.
-Handle any necessary key unlocking or host trust yourself. Never share the
-private key or password with the agent, and never automate password entry
-(`sshpass` or similar). Your agent handles no credentials.
+Once your alias works non-interactively from the same local environment as
+the agent, continue with Step 5 below.
 
 ## Step 5 — Verify with the Stage 1 checkpoint
 
@@ -399,18 +301,16 @@ complete any interactive login/MFA or credential enrollment personally.
    code may be sent to GitHub or another host under your project/institutional
    rules, and discuss private versus public visibility before publishing
    anything. Never assume uploading unpublished code is allowed.
-3. **Check local Git-host authentication.** Reuse a working credential
-   manager, provider login (for example GitHub CLI, if already installed), or
-   your user-managed Git SSH key. A key for `ssh gaas` does **not** grant
-   access to `git@github.com`. Never give your agent passwords, PATs, private
-   keys, or MFA codes to read, display, persist, or transmit.
-4. **Check cluster-side repository access separately.** Public Git
-   repositories usually allow read-only HTTPS cloning on GAAS. Private
-   repositories may not be accessible from the cluster. **Never put personal
-   Git-host credentials or private keys on GAAS.** V2 supports only shared
-   Git that both sides can access by approved means (see *Supported and
-   unsupported scenarios* below); if GAAS cannot access your chosen remote,
-   onboarding is blocked at this stage rather than working around it.
+3. **Check local Git-host authentication.** Use the prepared connection
+   from [PREREQ.md](PREREQ.md) Section 2; SSH is recommended, and working
+   HTTPS authentication can be reused. Never give the agent credentials or
+   access to authentication files.
+4. **Check cluster-side repository access separately.** Use Section 3 of
+   [PREREQ.md](PREREQ.md). Public repositories can be read via anonymous
+   HTTPS; private repositories require approved authenticated access.
+   Any GAAS-side key enrollment is researcher-managed and requires HPCC
+   and repository-owner approval. If either side cannot access the remote
+   by approved means, onboarding pauses rather than working around it.
 5. **Check the scope before cloning.** Check whether the Git remote already
    contains large datasets or sensitive tracked content. A new `.gitignore`
    will not remove those files from Git history or prevent a full clone.
@@ -497,8 +397,9 @@ using Section 3A, before the baseline commit. Never bypass the data review
 just because the commit is "only the baseline". Existing remotes and tracked
 work must be reused rather than overwritten.
 
-**Step 3 — Clone the repository on GAAS** using an approved GAAS-side access
-method (an HTTPS URL for public repositories):
+**Step 3 — Clone the repository on GAAS** using the approved access method
+prepared in [PREREQ.md](PREREQ.md) (SSH recommended; anonymous HTTPS also
+works for public repositories):
 
 ```bash
 ssh gaas "git clone <approved-clone-url>"
@@ -613,8 +514,8 @@ onboarding rather than being improvised around:
   older V1 package (`gaas-set-up-package/`) retains guidance for this case.
 * **Alternative synchronization methods** — direct file transfer,
   `rsync`/`scp` workflows, or private remotes GAAS cannot access by approved
-  means. Do not install personal Git-host credentials on GAAS to force a
-  private remote to work.
+  means. Resolve authentication yourself through [PREREQ.md](PREREQ.md)
+  and HPCC-approved procedures; never improvise a credential workaround.
 * Running the agent, an agent server, or a VS Code Remote-SSH server on the
   GAAS login node.
 

@@ -29,6 +29,7 @@ only the bundled software can, based on what it actually observes.
 
 | File | What it is for |
 | --- | --- |
+| [`PREREQ.md`](PREREQ.md) | One-time, researcher-managed SSH and GitHub authentication setup; reuse for future projects. |
 | [`user_guide.md`](user_guide.md) | The manual, step-by-step setup and reference guide. Follow this yourself if you want to set everything up by hand, or if you want to see exactly what the agent-assisted setup is doing. |
 | [`gaas_agent_instructions.md`](gaas_agent_instructions.md) | Template for persistent GAAS rules. Onboarding installs and **personalizes a project-local copy** with the verified configuration. |
 | [`AGENTS.md`](AGENTS.md) | Automatic onboarding instructions. Tell a compatible local agent `SET-UP` and it will follow this file. |
@@ -58,36 +59,22 @@ workflow, an approved shared Git repository that both your computer and GAAS
 can access by approved means. No installation step is required: the software
 runs from this folder with `python3 -m gaas_truth_tree <command>`.
 
-### Set up key-based SSH access before SET-UP
+### Prepare SSH and GitHub access before SET-UP
 
-Prepare a working OpenSSH connection to GAAS yourself, before starting the
-agent-assisted setup. If you already have a working key-based alias (for
-example `ssh gaas`), reuse it. Otherwise, follow [Section 2 of the manual
-guide](user_guide.md#2-set-up-key-based-ssh-access), Steps 1–4, in your own
-local terminal: select or generate a key, install only the public key using
-an approved procedure, and configure an alias. Never overwrite an existing
-key or share a private key, password or MFA code with the agent.
+Follow [PREREQ.md](PREREQ.md) in your own terminal before starting onboarding.
+It covers three reusable connections: local → GAAS for cluster commands,
+local → GitHub for Git operations, and GAAS → GitHub for retrieving code.
+SSH key authentication is our recommended standard; reuse working
+connections rather than create new keys unnecessarily.
 
-From the same local environment your agent will use (for example WSL rather
-than a separate Windows SSH client), verify the alias yourself. Complete any
-required VPN, key unlocking and trusted host-key checks personally. For an
-existing trusted alias, a non-interactive check is:
+Public repositories can be read anonymously over HTTPS on GAAS; private
+repositories need approved authentication there. Confirm HPCC and repository
+policy before setting up GAAS-side credentials. Existing working HTTPS Git
+access is also supported.
 
-```bash
-ssh -o BatchMode=yes -o PreferredAuthentications=publickey -o StrictHostKeyChecking=yes gaas "id -un; hostname -f"
-```
-
-Substitute your actual alias. Confirm the returned account and hostname are
-those approved for your GAAS connection. If it fails, resolve the connection
-in your own terminal first; the Stage 1 software checkpoint independently
-verifies fresh public-key authentication during onboarding.
-
-The agent will ask for your working alias, confirmation of key-based access
-and the expected GAAS identity, not access to your SSH directory. OpenSSH
-itself may still need its normal authentication resources; an appropriately
-scoped permission to run SSH is distinct from permission for the agent to
-inspect those files. If execution is blocked, do not grant blanket directory
-access or weaken your sandbox merely to complete setup.
+You manage keys, host trust and authentication yourself; the agent uses the
+prepared connections and the software verifies access independently. Do not
+grant blanket access to authentication files or weaken the sandbox.
 
 #### Optional suggestion — native Windows only
 
