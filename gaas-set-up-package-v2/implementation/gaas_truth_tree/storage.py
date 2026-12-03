@@ -41,7 +41,13 @@ def _sync_directory(path):
 
 def _directory(path):
     if not _plain_path(path, directory=True):
-        path.mkdir(mode=0o700, exist_ok=True)
+        # Windows Python 3.13+ gives mode 0o700 a creator-only ACL,
+        # which can exclude the researcher when an agent uses another account.
+        # Inherit the private workspace's ACL on Windows; keep Unix mode 0700.
+        if os.name == "nt":
+            path.mkdir(exist_ok=True)
+        else:
+            path.mkdir(mode=0o700, exist_ok=True)
         _plain_path(path, directory=True)
         _sync_directory(path.parent)
 

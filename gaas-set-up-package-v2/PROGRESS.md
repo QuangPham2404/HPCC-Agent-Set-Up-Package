@@ -1,12 +1,12 @@
 # GAAS Agent Setup Package V2 — Development progress
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-03
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Step 4 — live integration testing complete (Tracks A and B accepted); targeted SSH refinement accepted. Local VS Code verification and remaining privacy screening outstanding before broader deployment evaluation.
+**Current step:** Step 4 CLI integration and targeted SSH refinement accepted. Native Windows VS Code Test 04 encountered a confirmed Truth Tree ACL incompatibility; targeted storage fix implemented, regression and live retry pending. Remaining privacy screening open.
 
-**Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 56-test baseline.
+**Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 56-test verified historical baseline; 58 tests expected after the Windows directory-creation regression additions (rerun pending).
 
 [Design entry point](design/README.md) · [Development plan](design/09_DEVELOPMENT_PLAN.md) · [Decision register](design/12_DECISION_REGISTER.md)
 
@@ -27,6 +27,7 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Dashboard frontend fixes | COMPLETE | Hidden-viewer CSS rule and async request coordination (stale-response/project-switch/viewer-race guards); 56 tests pass per run; accepted. |
 | Step 4 — Integration and development verification | COMPLETE | [Test 01 — Track A](testing/TEST_01_TRACK_A.md) and [Test 02 — Track B](testing/TEST_02_TRACK_B.md) accepted; live GAAS/PBS and multi-project reuse verified in supplied reports |
 | Targeted SSH access-minimization refinement | COMPLETE | [Test 03](testing/TEST_03_SSH_ACCESS_REFINEMENT.md): researcher-provided alias, Stage 1 PASS and researcher-directed stop verified by supplied report |
+| Native Windows / VS Code smoke test | IN PROGRESS | Test 04 initial run blocked by creator-only Truth Tree ACL; Windows directory inheritance fix implemented; live retry and regression pending |
 | Consolidated privacy and permission screening | IN PROGRESS | SSH instruction refinement accepted; personalized configuration publication, Truth Tree metadata and dashboard boundaries remain open |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
 | Distribution/deployment | DEFERRED | Evaluate after development and testing |
@@ -266,6 +267,14 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Observed behavior: agent asked for alias instead of the SSH directory; Stage 0 recorded and Stage 1 passed; agent respected the instruction to stop after Stage 1 and updated the decision report.
 - Limitations: no independent command-transcript or filesystem audit; full 56-test suite not reported rerun since documentation refinement. No change to implementation in this recording commit. Stages 2–6 intentionally not tested in Test 03.
 - Decisions: SSH refinement accepted; cross-project information reuse deferred. Remaining privacy screening and local VS Code verification are outstanding; broader Phase 2 and deployment readiness not certified.
+
+### 2026-12-03 — Native Windows Test 04: Truth Tree ACL compatibility refinement
+- Status: initial VS Code Track A attempt blocked before SSH verification; targeted fix implemented, acceptance pending.
+- Evidence: researcher reported Python 3.13.12, dashboard WinError 5 and Access Denied from PowerShell directory listing and ACL inspection. The coding agent reported the tree was created under a separate Codex sandbox account and the ACL excluded the ordinary researcher account. This confirms a creator-identity mismatch in the tested environment; no raw account identifiers or paths retained here.
+- Changes: `implementation/gaas_truth_tree/storage.py` uses ordinary mkdir on native Windows to inherit parent ACLs, while retaining mode 0700 elsewhere. Existing directories are not modified. Added two tests in `tests/test_truth_tree.py` covering both creation branches and unchanged existing directories. README documents private workspace ACL requirements.
+- Boundaries: no automatic ACL repair, permission grants, elevation, sandbox changes, harness-specific account logic, schema or validator changes. Inheritance is suitable only when the workspace ACL is private and allows both intended identities; directory and file access must be verified in the live retry. Existing restricted records are not repaired by this change.
+- Verification: static source review and targeted regression tests added; full suite (expected 58 tests, formerly 56) not yet executed by the report author. Native Windows cross-account behavior remains to be tested.
+- Next action: download a fresh setup package into a private local workspace, run the full suite from ordinary PowerShell, then repeat local VS Code Track A from a clean test fixture. Verify project initialization and dashboard access to timelines and linked documents from the ordinary researcher account, plus agent checkpoint updates. Record any failures or skips accurately.
 
 ## 7. Update protocol
 

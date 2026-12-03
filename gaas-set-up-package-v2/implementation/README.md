@@ -118,6 +118,17 @@ example `~/Downloads/gaas-setup-v2/`), **separate from** your research
 projects. It is a reusable **onboarding tool**, not a project template or the
 place to store your research code.
 
+**Native Windows permissions:** New Truth Tree directories inherit the
+workspace's Windows access control lists (ACLs), rather than imposing a
+creator-only ACL. Use a private local workspace whose inherited permissions
+allow your researcher account and approved agent sandbox identity to access
+the records, but not unrelated users. The dashboard also needs to list
+`truth_trees/` and access the project lock. The package does not grant or
+repair permissions automatically. If an older package created inaccessible
+records, preserve them; use a fresh package for testing or ask an authorized
+administrator to review narrowly scoped permissions. Linux, WSL and macOS
+retain owner-only directory creation (mode 0700).
+
 ```text
 Local computer
 ├── gaas-setup-v2/            # reusable tool, downloaded once

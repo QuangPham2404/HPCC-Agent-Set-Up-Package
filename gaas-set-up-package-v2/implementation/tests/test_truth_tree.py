@@ -7,7 +7,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from gaas_truth_tree import storage
 from gaas_truth_tree.model import (STAGES, SUITES, IntegrityError, InvalidInput,
@@ -45,6 +46,33 @@ class ModelTest(unittest.TestCase):
                 self.assertEqual(aggregate([{"status": status} for status in statuses]), expected)
         with self.assertRaises(ValueError):
             aggregate([])
+
+
+class DirectoryCreationTest(unittest.TestCase):
+    def test_directory_creation_modes(self):
+        # Exercise both branches without changing the host OS or real ACLs.
+        for platform, expected in (
+            ("nt", {"exist_ok": True}),
+            ("posix", {"mode": 0o700, "exist_ok": True}),
+        ):
+            with self.subTest(platform=platform):
+                path = Mock()
+                with patch.object(storage, "os", SimpleNamespace(name=platform)), \
+                     patch.object(storage, "_plain_path", side_effect=[False, True]) as plain, \
+                     patch.object(storage, "_sync_directory") as sync:
+                    storage._directory(path)
+                path.mkdir.assert_called_once_with(**expected)
+                self.assertEqual(plain.call_count, 2)
+                plain.assert_called_with(path, directory=True)
+                sync.assert_called_once_with(path.parent)
+
+    def test_existing_directory_permissions_are_not_changed(self):
+        path = Mock()
+        with patch.object(storage, "_plain_path", return_value=True), \
+             patch.object(storage, "_sync_directory") as sync:
+            storage._directory(path)
+        path.mkdir.assert_not_called()
+        sync.assert_not_called()
 
 
 class TreeTest(unittest.TestCase):
