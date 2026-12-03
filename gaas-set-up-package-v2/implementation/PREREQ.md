@@ -10,6 +10,18 @@ need to configure a connection that does not already work.
 | Local computer → GitHub | Clone, commit and push research code through Git. |
 | GAAS → GitHub | Clone and pull the same approved repository on GAAS. |
 
+### Readiness checklist
+
+- [ ] My local computer can access GAAS using a key-based SSH alias.
+- [ ] My local computer has working GitHub authentication.
+- [ ] GAAS can read my approved GitHub repository (SSH recommended; public
+  repositories may use anonymous HTTPS).
+
+Check each connection using the steps below. If it already works, skip key
+creation and configuration for that connection. For a new empty repository,
+confirm GitHub authentication now and verify the branch during SET-UP after
+its approved first push.
+
 SSH is the recommended standard for all three connections. Public GitHub
 repositories can also be read anonymously over HTTPS on GAAS; private
 repositories require approved authentication. Existing working Git HTTPS
@@ -43,8 +55,16 @@ terminal after completing any required VPN and trusted host-key setup:
 ssh -o BatchMode=yes -o PreferredAuthentications=publickey -o StrictHostKeyChecking=yes gaas "id -un; hostname -f"
 ```
 
-If it returns your expected GAAS username and approved login hostname without
-a prompt, skip to Section 2. If it fails, resolve connectivity or host trust
+A successful check prints your username and the approved login hostname,
+for example (illustrative values):
+
+```text
+researcher01
+login.example.edu
+```
+
+If they match your expected GAAS identity and there is no prompt, skip to
+Section 2. If it fails, resolve connectivity or host trust
 first; do not assume you need a new key.
 
 ### Step 2 — Select or generate a local key
@@ -56,17 +76,29 @@ ls ~/.ssh
 ```
 
 This also works in PowerShell. If the folder is absent, there may be no local
-key yet. Reuse an appropriate existing key or run:
+key yet. Reuse an appropriate existing key if you have one. Otherwise,
+generate a dedicated key using the commands for your own environment below.
+First confirm that neither the example private-key filename nor its `.pub`
+file already exists. If either exists, choose a different unused name.
 
-```bash
-ssh-keygen -t ed25519
+**Windows (PowerShell):**
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.ssh" | Out-Null
+ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\id_ed25519_gaas"
 ```
 
-Choose a new, unused filename if the default already exists; for example
-`id_ed25519_gaas` inside your local `.ssh` folder. Never confirm an overwrite.
-Use a passphrase and an approved key-unlocking mechanism as appropriate.
-The file with the `.pub` suffix is the public key; the file without it is
-private. Subsequent examples use `id_ed25519_gaas`; substitute your real name.
+**WSL / Linux / macOS:**
+
+```bash
+mkdir -p ~/.ssh
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_gaas
+```
+
+Never confirm an overwrite. Use a passphrase and an approved key-unlocking
+mechanism as appropriate. The file with the `.pub` suffix is the public key;
+the file without it is private. If you reuse a key or choose a different
+filename, replace `id_ed25519_gaas` with that name in every subsequent command.
 
 ### Step 3 — Register only the public key on GAAS
 
@@ -80,10 +112,18 @@ Complete the site's required login steps yourself. Verify the GAAS host-key
 fingerprint with HPCC before accepting it.
 
 If `ssh-copy-id` is unavailable (common in native Windows), display the public
-key in your own local PowerShell:
+key in your own local terminal:
+
+**Windows (PowerShell):**
 
 ```powershell
 Get-Content "$env:USERPROFILE\.ssh\id_ed25519_gaas.pub"
+```
+
+**WSL / Linux / macOS:**
+
+```bash
+cat ~/.ssh/id_ed25519_gaas.pub
 ```
 
 Copy the single public-key line. Sign in to GAAS using your approved manual
@@ -136,19 +176,37 @@ For a first connection, compare the displayed host-key fingerprint with
 [GitHub's official fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)
 before accepting it. If GitHub greets your expected account and says shell
 access is unavailable, authentication succeeded (exit status 1 is normal).
-Skip key creation if this is the correct account.
+A successful greeting looks like this:
+
+```text
+Hi YOUR_GITHUB_USERNAME! You've successfully authenticated, but GitHub does not provide shell access.
+```
+
+If this is the correct account, skip Step 2 and continue with Step 3.
 
 ### Step 2 — Prepare a local GitHub key if needed
 
-Reuse an appropriate existing local key or generate a separate ED25519 key:
+Reuse an appropriate existing local key or generate a separate ED25519 key.
+Check that the example filename and its `.pub` file do not exist first;
+choose an unused name if either exists.
 
-```bash
-ssh-keygen -t ed25519 -C "local-github"
+**Windows (PowerShell):**
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.ssh" | Out-Null
+ssh-keygen -t ed25519 -C "local-github" -f "$env:USERPROFILE\.ssh\id_ed25519_github"
 ```
 
-At the filename prompt choose an unused file inside your local `.ssh`
-directory, for example `id_ed25519_github`. Do not overwrite an existing key.
-Copy only its public key:
+**WSL / Linux / macOS:**
+
+```bash
+mkdir -p ~/.ssh
+ssh-keygen -t ed25519 -C "local-github" -f ~/.ssh/id_ed25519_github
+```
+
+Never overwrite an existing key. If you reuse a key or select another
+filename, substitute that name throughout this section. Copy only its
+public key:
 
 Windows PowerShell:
 
@@ -168,7 +226,7 @@ give it a descriptive title and save. Complete GitHub's authentication
 prompts yourself. If your organization requires SSO authorization, complete
 its approved procedure.
 
-If you used a non-default filename, add or carefully update the existing
+To use the dedicated filename above, add or carefully update the existing
 `github.com` entry in your local SSH configuration:
 
 ```sshconfig
@@ -201,7 +259,12 @@ git -c core.sshCommand="ssh -o BatchMode=yes -o StrictHostKeyChecking=yes" ls-re
 ```
 
 Replace `main` with the actual branch. Expect a commit hash and branch ref
-without a prompt. This tests read access, not permission to push. Ensure
+without a prompt, for example:
+
+```text
+0123456789abcdef0123456789abcdef01234567    refs/heads/main
+```
+ This tests read access, not permission to push. Ensure
 your Git and OpenSSH clients use the intended key; cancel any interactive
 prompt and resolve it personally. A new empty repository has no branch to
 test yet; test it after the approved initial commit and push during SET-UP.
@@ -225,9 +288,11 @@ ssh -T git@github.com
 
 Verify the GitHub host fingerprint as in Section 2. If the expected account
 (or approved repository deploy key) is greeted, reuse it only if its use
-complies with HPCC and repository policy. For public repositories anonymous
-HTTPS is sufficient; you do not need to create a GAAS key solely for those
-repositories.
+complies with HPCC and repository policy; skip Step 2 and verify repository
+access in Step 3. The account greeting is like the example in Section 2;
+a deploy key may identify the repository instead. For public repositories
+anonymous HTTPS is sufficient; you do not need to create a GAAS key solely
+for those repositories.
 
 ### Step 2 — Set up approved GitHub authentication if needed
 
@@ -239,15 +304,18 @@ approved for GAAS. If neither method is approved, stop and ask HPCC; do not
 copy your laptop's private key, enable agent forwarding, or place tokens on
 GAAS as a workaround.
 
-If authorized, generate a dedicated key **on GAAS**:
+If authorized, generate a dedicated key **on GAAS**. First check that neither
+`id_ed25519_github_gaas` nor its `.pub` file exists in your GAAS `.ssh`
+directory. Choose a different unused name if needed, and use it throughout
+this section.
 
 ```bash
-ssh-keygen -t ed25519 -C "gaas-github"
+mkdir -p ~/.ssh
+ssh-keygen -t ed25519 -C "gaas-github" -f ~/.ssh/id_ed25519_github_gaas
 ```
 
-Choose an unused file in your GAAS `.ssh` directory (for example
-`id_ed25519_github_gaas`). Never overwrite an existing key. Follow the site's
-key protection and storage requirements. Display only the public key:
+Never overwrite an existing key. Follow the site's key protection and
+storage requirements. Display only the public key:
 
 ```bash
 cat ~/.ssh/id_ed25519_github_gaas.pub

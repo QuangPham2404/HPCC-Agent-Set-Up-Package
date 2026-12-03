@@ -25,24 +25,23 @@ only the bundled software can, based on what it actually observes.
 
 ---
 
-## What's in this package
+## Quick Start
 
-| File | What it is for |
-| --- | --- |
-| [`PREREQ.md`](PREREQ.md) | One-time, researcher-managed SSH and GitHub authentication setup; reuse for future projects. |
-| [`user_guide.md`](user_guide.md) | The manual, step-by-step setup and reference guide. Follow this yourself if you want to set everything up by hand, or if you want to see exactly what the agent-assisted setup is doing. |
-| [`gaas_agent_instructions.md`](gaas_agent_instructions.md) | Template for persistent GAAS rules. Onboarding installs and **personalizes a project-local copy** with the verified configuration. |
-| [`AGENTS.md`](AGENTS.md) | Automatic onboarding instructions. Tell a compatible local agent `SET-UP` and it will follow this file. |
-| [`SOFTWARE_REFERENCE.md`](SOFTWARE_REFERENCE.md) | Complete command, record, and status reference for the validation software. |
-| [`VALIDATION.md`](VALIDATION.md) | Exact checkpoint inputs (JSON schemas) and verified outcomes per stage. |
-| `gaas_truth_tree/` | The validation software (Python 3.10+, standard library only). |
-| `truth_trees/` | Created at runtime: per-project onboarding records. The only writable location in this package. |
-| `tests/` | Development regression tests; not needed for onboarding. |
+1. **Prepare your connections (once).** Check the [local prerequisites](#prerequisites)
+   and follow [PREREQ.md](PREREQ.md) yourself. Skip connections that already
+   work; confirm access to your chosen repository for each project.
+2. **[Download the setup package](#download-only-this-package-without-git-history)**
+   (once). Keep it on your local computer, separate from research projects.
+3. **[Open your local agent and enter SET-UP](#starting-set-up-with-a-local-coding-agent)**
+   (once per project). Answer its questions and review the proposed changes.
+4. **[Monitor setup with the Truth Tree dashboard](#monitor-your-setup-with-the-truth-tree-dashboard)**
+   if you want to follow the results live.
+5. **[Verify your setup and start researching](#after-setup-ordinary-research-work)**.
+   Complete the final manual checks and open your own local research project.
 
-`AGENTS.md` is only for the one-time setup. After that,
-`gaas_agent_instructions.md` governs how your agent uses GAAS day to day.
-The package template stays unchanged; each project gets its own reviewed,
-configured copy.
+The agent handles project setup and the software checks it. You remain in
+control of authentication, project locations, file publication and job
+submission. You do not need to run the validation commands yourself.
 
 ---
 
@@ -50,7 +49,8 @@ configured copy.
 
 On your **local computer** (never on the GAAS login node):
 
-* Python 3.10 or later (`python3 --version`);
+* Python 3.10 or later (check with `python --version` in native Windows
+  PowerShell, or `python3 --version` in WSL/Linux/macOS);
 * an OpenSSH client and a Git installation;
 * the coding agent of your choice, running locally.
 
@@ -209,19 +209,36 @@ about an approved path.
    review the personalized `gaas_agent_instructions.md` installed into your
    project.
 
-During onboarding the agent works stage by stage (SSH → Git and project →
-file review and synchronization → persistent instructions → finalization),
-recording your decisions and invoking the validation software at each
-checkpoint. You can follow along with:
+### Monitor your setup with the Truth Tree dashboard
 
-```bash
-python3 -m gaas_truth_tree status my-project
+While your agent works, open a separate **local terminal** in the setup
+package folder and run:
+
+**Windows (PowerShell):**
+
+```powershell
+python -m gaas_truth_tree.dashboard
 ```
 
-or keep a read-only visual dashboard of every project record open while the
-agent works (`python3 -m gaas_truth_tree.dashboard`; see
-[SOFTWARE_REFERENCE.md](SOFTWARE_REFERENCE.md)), or do the same setup
-manually by following `user_guide.md`.
+**WSL / Linux / macOS:**
+
+```bash
+python3 -m gaas_truth_tree.dashboard
+```
+
+The dashboard opens in your browser and updates automatically as the agent
+records progress. Select your project to see its onboarding stages, software
+validation results, and key decisions and configurations recorded by the
+agent with your input.
+
+Keep the terminal running. If the browser does not open automatically, visit
+[http://127.0.0.1:8765](http://127.0.0.1:8765). Press Ctrl+C in the dashboard
+terminal when you want to stop it.
+
+The dashboard is optional and read-only. It does not perform setup or
+approve actions; you can continue working with the agent normally. For CLI
+status commands, see [SOFTWARE_REFERENCE.md](SOFTWARE_REFERENCE.md). To set
+up manually instead, follow [user_guide.md](user_guide.md).
 
 ---
 
@@ -270,9 +287,15 @@ revalidation and the record shows exactly which subtests failed.
 
 ## After setup: ordinary research work
 
-Complete **Section 7 — Test the Setup** in `user_guide.md` before relying on
-the workflow. Then close this package's workspace and open **your local
-research project** in your preferred editor or agent.
+Complete the [final manual verification tests](user_guide.md#manual-verification-tests)
+before relying on the workflow. The guide includes a prompt for asking your
+agent to help, while you retain approval of changes and job submission. Then close this package's workspace and open **your local
+research project** in your preferred editor or agent. In a fresh local agent
+session, try this first request:
+
+> Read gaas_agent_instructions.md. Confirm that you are running locally,
+> check my GAAS connection and current PBS jobs, and report the results.
+> Do not modify files or submit jobs.
 
 From that point on, the installed `gaas_agent_instructions.md` governs
 day-to-day GAAS operations: SSH usage, shared-Git synchronization
@@ -284,6 +307,32 @@ connection, authorized paths, remote, or branch change significantly.
 
 You should not normally need to run your coding agent directly on the GAAS
 login node.
+
+---
+
+## What's in this package (reference)
+
+You do not need to read every file to use the package. Start with this README
+and [PREREQ.md](PREREQ.md). Use [user_guide.md](user_guide.md) for final
+verification, manual setup or troubleshooting. The agent reads its own
+instructions; the software references are for advanced users and developers.
+
+| File | What it is for |
+| --- | --- |
+| [`PREREQ.md`](PREREQ.md) | One-time, researcher-managed SSH and GitHub authentication setup; reuse for future projects. |
+| [`user_guide.md`](user_guide.md) | Final verification, manual setup and troubleshooting; not required reading in full for agent-assisted onboarding. |
+| [`gaas_agent_instructions.md`](gaas_agent_instructions.md) | Agent-facing template. Onboarding installs a personalized project-local copy for you to review. |
+| [`AGENTS.md`](AGENTS.md) | Agent-facing onboarding instructions; no need to study these yourself. |
+| [`SOFTWARE_REFERENCE.md`](SOFTWARE_REFERENCE.md) | Complete command, record, and status reference for the validation software. |
+| [`VALIDATION.md`](VALIDATION.md) | Exact checkpoint inputs (JSON schemas) and verified outcomes per stage. |
+| `gaas_truth_tree/` | The validation software (Python 3.10+, standard library only). |
+| `truth_trees/` | Created at runtime: per-project onboarding records. The only writable location in this package. |
+| `tests/` | Development regression tests; not needed for onboarding. |
+
+`AGENTS.md` is only for the one-time setup. After that,
+`gaas_agent_instructions.md` governs how your agent uses GAAS day to day.
+The package template stays unchanged; each project gets its own reviewed,
+configured copy.
 
 ---
 

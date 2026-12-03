@@ -875,8 +875,18 @@ finalizes again.
 
 ## Manual verification tests
 
-Before using the workflow for normal project work, perform these simple
-checks yourself.
+Before using the workflow for normal project work, complete these checks.
+You can perform them manually or ask your local agent to assist, while you
+review the actual results and retain all required approvals. For example:
+
+> Help me complete the manual verification tests in Section 7 of this
+> package's user_guide.md. Follow the installed project GAAS instructions.
+> Show me the results of each check, stop on any failure, and ask for my
+> approval before any file changes, publication, GAAS working-copy updates
+> or PBS job submission. Do not run computation on the login node.
+
+Do not treat the tests as passed merely because the agent says so: review
+its evidence, including the actual PBS output and compute-node hostname.
 
 **Test 1 — SSH access.** From your local computer:
 
@@ -955,6 +965,15 @@ local research project** with your agent. Keep the package in its original
 local folder for future projects; apart from the software-managed
 `truth_trees/` records it must not contain the current project's
 configuration, paths, or state.
+
+In a fresh local agent session, start with a read-only request:
+
+> Read gaas_agent_instructions.md. Confirm that you are running locally,
+> check my GAAS connection and current PBS jobs, and report the results.
+> Do not modify files or submit jobs.
+
+Check that the agent has read the installed project instructions. This is
+also a useful first request after changing agents or starting a new session.
 
 Day-to-day usage should feel very similar to a normal local agent workflow:
 
