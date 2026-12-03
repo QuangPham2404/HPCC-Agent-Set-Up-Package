@@ -209,9 +209,8 @@ Stage 0 has no checkpoint; it never gates Stage 1.
 
 ## Stage 1 — SSH access
 
-The researcher prepares key-based SSH before SET-UP (README prerequisites;
-`user_guide.md` Section 2, Steps 1–4 are researcher-executed). Your task is
-verification, not SSH configuration. The required end state remains a working,
+The researcher prepares key-based SSH before SET-UP (`PREREQ.md` Section 1).
+Your task is verification, not SSH configuration. The required end state remains a working,
 non-interactive public-key OpenSSH alias in **your own local runtime**; a
 working MobaXterm or WSL session elsewhere does not prove that your runtime
 can use the same connection.
@@ -252,7 +251,7 @@ can use the same connection.
   codes. The researcher handles interactive authentication, key unlocking
   and trusted host-key verification. Never use `sshpass` or password automation.
 - If no compatible working connection has been prepared, explain the
-  prerequisite and direct the researcher to the manual steps. Pause this
+  prerequisite and direct the researcher to `PREREQ.md` Section 1. Pause this
   stage until they confirm readiness; do not perform the SSH setup yourself.
 
 **Output:** with the researcher, settle `ssh.json` (fields in `VALIDATION.md`
@@ -277,7 +276,10 @@ failed validation, relax SSH security or proceed to Stage 2–3 until PASS.
 Follow `user_guide.md` Section 3, including its **Git and Git-host
 credentials preflight**, for the applicable track. This stage establishes
 the approved local and GAAS Git working copies, the shared remote, the
-branch, and the baseline revision.
+branch, and the baseline revision. Use researcher-prepared, approved Git
+access from both environments; if access is missing, pause and direct the
+researcher to `PREREQ.md` Sections 2–3. Do not provision, inspect or modify
+Git-host authentication resources.
 
 ### Project location and permission checkpoint (mandatory)
 
@@ -325,9 +327,8 @@ other project-specific modification**:
   filesystem restrictions of your own.
 - **Unsupported cases stop here:** GAAS-only projects (Track C) and
   synchronization methods other than an approved shared Git remote are
-  outside the V2 supported scope. Do not install personal Git-host
-  credentials on GAAS or improvise transfers. Record the blocker and report
-  it.
+  outside the V2 supported scope. Do not install Git-host credentials or
+  improvise transfers. Record the blocker and report it.
 - Check whether an existing remote already tracks large or sensitive data
   **before** cloning it; `.gitignore` cannot retroactively protect committed
   content.
@@ -526,7 +527,7 @@ report explaining the blocker, and tell the researcher the next action when:
 
 - required access, credentials, or permissions are missing;
 - the project is outside the supported scope (Track C, alternative
-  synchronization, private remote without approved GAAS access);
+  synchronization, shared remote without approved access from both sides);
 - large or sensitive content is already tracked in Git;
 - working copies have diverged or existing work would be at risk;
 - a checkpoint repeatedly fails without a diagnosable cause.

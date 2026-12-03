@@ -126,7 +126,7 @@ it. Do not ask for, read, store, echo, or log the SSH password. Never use
 
 This project uses the **approved shared Git remote** with two working copies,
 as recorded in the `gaas-config` block. Other synchronization methods
-(direct file transfer, rsync/scp workflows, or private-remote workarounds)
+(direct file transfer, rsync/scp workflows, or credential workarounds)
 are outside the supported scope of this workflow.
 
 - **Local clone** — your primary workspace. This is where you read and edit
@@ -154,7 +154,10 @@ Git rules:
 - Bring the **GAAS** clone up to date with `git pull --ff-only` before using
   it to build or submit jobs. Verify the intended commit and scripts are
   present remotely before running anything.
-- Do not store Git-host or cluster credentials on the cluster.
+- Reuse only the researcher's existing, institutionally approved Git-host
+  authentication. Do not create, install, inspect, copy or modify
+  authentication resources on either machine. If access fails, stop and ask
+  the researcher to resolve it personally.
 - If `git pull --ff-only` fails because the clones have diverged, stop and
   inspect the difference. Do not create a merge commit automatically and do
   not overwrite or delete the researcher's changes.
