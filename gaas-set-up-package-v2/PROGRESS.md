@@ -4,9 +4,9 @@
 
 **Current phase:** Phase 1 — Development
 
-**Current step:** Step 4 CLI integration and targeted SSH refinement accepted. Native Windows VS Code Test 04 encountered a confirmed Truth Tree ACL incompatibility; targeted storage fix implemented, regression and live retry pending. Remaining privacy screening open.
+**Current step:** Step 4 CLI integration, targeted SSH refinement and native Windows VS Code Track A accepted on researcher-reported evidence. Optional Windows-only SSH sandbox troubleshooting suggestion added; remaining privacy screening and WSL regression rerun open.
 
-**Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 56-test verified historical baseline; 58 tests expected after the Windows directory-creation regression additions (rerun pending).
+**Product status:** Integrated runtime onboarding package (software + instructions + optional dashboard) under `implementation/`, 58-test suite; native Windows standard and optimized runs each passed 44 tests with 14 intentional skips; full WSL rerun pending.
 
 [Design entry point](design/README.md) · [Development plan](design/09_DEVELOPMENT_PLAN.md) · [Decision register](design/12_DECISION_REGISTER.md)
 
@@ -27,7 +27,7 @@ This is the engineering progress tracker for V2, not the runtime Truth Tree for 
 | Dashboard frontend fixes | COMPLETE | Hidden-viewer CSS rule and async request coordination (stale-response/project-switch/viewer-race guards); 56 tests pass per run; accepted. |
 | Step 4 — Integration and development verification | COMPLETE | [Test 01 — Track A](testing/TEST_01_TRACK_A.md) and [Test 02 — Track B](testing/TEST_02_TRACK_B.md) accepted; live GAAS/PBS and multi-project reuse verified in supplied reports |
 | Targeted SSH access-minimization refinement | COMPLETE | [Test 03](testing/TEST_03_SSH_ACCESS_REFINEMENT.md): researcher-provided alias, Stage 1 PASS and researcher-directed stop verified by supplied report |
-| Native Windows / VS Code smoke test | IN PROGRESS | Test 04 initial run blocked by creator-only Truth Tree ACL; Windows directory inheritance fix implemented; live retry and regression pending |
+| Native Windows / VS Code smoke test | COMPLETE | Researcher reports Track A completed after ACL fix and explicitly approved SSH execution workaround; Windows regression 44 passed, 14 skipped per mode |
 | Consolidated privacy and permission screening | IN PROGRESS | SSH instruction refinement accepted; personalized configuration publication, Truth Tree metadata and dashboard boundaries remain open |
 | Phase 2 — Extensive product testing | NOT STARTED | Depends on integrated product |
 | Distribution/deployment | DEFERRED | Evaluate after development and testing |
@@ -275,6 +275,13 @@ Keep decisions consistent with the [design decision register](design/12_DECISION
 - Boundaries: no automatic ACL repair, permission grants, elevation, sandbox changes, harness-specific account logic, schema or validator changes. Inheritance is suitable only when the workspace ACL is private and allows both intended identities; directory and file access must be verified in the live retry. Existing restricted records are not repaired by this change.
 - Verification: static source review and targeted regression tests added; full suite (expected 58 tests, formerly 56) not yet executed by the report author. Native Windows cross-account behavior remains to be tested.
 - Next action: download a fresh setup package into a private local workspace, run the full suite from ordinary PowerShell, then repeat local VS Code Track A from a clean test fixture. Verify project initialization and dashboard access to timelines and linked documents from the ordinary researcher account, plus agent checkpoint updates. Record any failures or skips accurately.
+
+### 2026-12-03 — Native Windows VS Code retry and optional SSH suggestion
+- Status: researcher reports successful Track A completion; Truth Tree ACL issue resolved. Windows Python 3.13 standard and optimized regression runs each discovered 58 tests, passed 44, skipped 14, with no failures or errors. Thirteen skips required a POSIX fixture shell and one required symbolic links. Full WSL rerun remains pending.
+- SSH observation: ordinary Windows PowerShell resolved the configured alias while the separate Codex sandbox identity did not, despite using the same OpenSSH executable. Researcher reports the issue resolved after explicitly directing Codex to request scoped approval for the Stage 1 checkpoint under the ordinary researcher identity, without inspecting authentication files, changing ACLs or globally disabling the sandbox. No further permission problems reported; exact subsequent approval behavior not independently established.
+- Researcher feedback: careful permission and confirmation requests, including ignore-file review, were desirable.
+- Changes: README offers an optional native-Windows-only SET-UP prompt / troubleshooting suggestion. AGENTS.md instructs the agent to explain and suggest this option, wait for explicit researcher agreement, then request operation-specific harness approval if supported. No automatic out-of-sandbox execution, blanket approval or new software logic. WSL/Linux/macOS and normal SET-UP remain unchanged.
+- Verification limits: live outcome reported by researcher, not independently reproduced; new documentation wording not separately live-tested. Remaining privacy screening and WSL regression pending.
 
 ## 7. Update protocol
 

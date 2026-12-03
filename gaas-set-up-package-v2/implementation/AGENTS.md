@@ -233,6 +233,21 @@ can use the same connection.
   approval, explain and request only appropriately scoped SSH/checkpoint
   execution; do not request blanket filesystem access or circumvent sandbox
   restrictions. If execution cannot be authorized safely, pause.
+- **Optional suggestion — native Windows only:** If the researcher confirms
+  that the alias works in ordinary Windows PowerShell but fails in your native
+  Windows sandbox (for example because of a different Windows account),
+  explain the discrepancy and suggest the optional README troubleshooting
+  approach: using the harness's supported, narrowly scoped approval mechanism
+  to execute the affected SSH operation or checkpoint under the normal
+  researcher identity, if supported. Ask whether the researcher wants to try
+  it and wait for an explicit affirmative response before requesting execution
+  approval. Do not silently attempt out-of-sandbox execution, switch identities,
+  or assume approval from SET-UP or a previous operation. Even after agreement,
+  obtain the required harness approval for the specific operation. If declined
+  or unavailable, pause and report the blocker. Do not change ACLs, inspect or
+  modify SSH authentication files, or disable the sandbox globally. Prefer
+  normal sandboxed execution when it works. This suggestion is specific to
+  native Windows; do not apply it to WSL, Linux or macOS.
 - Never ask for, read, echo, store or log SSH passwords, private keys or MFA
   codes. The researcher handles interactive authentication, key unlocking
   and trusted host-key verification. Never use `sshpass` or password automation.

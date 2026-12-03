@@ -89,6 +89,35 @@ scoped permission to run SSH is distinct from permission for the agent to
 inspect those files. If execution is blocked, do not grant blanket directory
 access or weaken your sandbox merely to complete setup.
 
+#### Optional suggestion — native Windows only
+
+Some native Windows coding-agent sandboxes use a different Windows account
+from your ordinary PowerShell session. In that case, an SSH alias that works
+for you may fail inside the agent's sandbox. If you encounter this problem,
+or already know that your agent uses a separate Windows identity, you may
+choose to add the following to your initial `SET-UP` message or send it
+when the problem arises:
+
+```text
+SET-UP
+
+My SSH alias works under my regular Windows account. If your Windows sandbox
+cannot use that connection, explain the issue and suggest requesting scoped
+approval to execute the affected SSH operation or validation checkpoint under
+my normal researcher identity. Ask me whether I want to try this first.
+Do not inspect or modify SSH authentication files, change ACLs, or disable
+the sandbox globally.
+```
+
+This is an optional suggestion for **native Windows execution only**, not a
+required setup step. It does not apply to agents running in WSL, Linux or
+macOS. The ordinary `SET-UP` message remains sufficient when SSH works in
+the agent's normal environment. Only use a supported, narrowly scoped
+approval mechanism if you choose to try it and explicitly authorize the
+operation; the suggestion itself is not execution approval. If that mechanism
+is unavailable or you decline, the agent should pause rather than bypass
+restrictions.
+
 ---
 
 ## Download only this package (without Git history)
